@@ -34,3 +34,6 @@ Zoxy Code is now [LFM2.5-230M](https://huggingface.co/LiquidAI/LFM2.5-230M-GGUF)
 
 ## v10
 Conversation memory stored on the device, a new interface, and a full-screen HTML/CSS preview in the terminal.
+
+## v10.1
+The Android app is now native Java: no HTML and no WebView. Zoxy Code runs on llama.cpp (MIT). The web files remain only for GitHub Pages.
