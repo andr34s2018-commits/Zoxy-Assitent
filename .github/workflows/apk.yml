@@ -14,7 +14,7 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "8.9" }
-      - run: mkdir -p android/app/src/main/assets && cp index.html style.css app.js files.js zoxy.js zoxyassitent.json gpt.js gpt.json gpt.bin android/app/src/main/assets/
+      - run: mkdir -p android/app/src/main/assets && cp index.html style.css app.js files.js zoxy.js zoxyassitent.json gpt.js gpt.json gpt.bin images.js zimagea.json zimagea.bin android/app/src/main/assets/
       - run: gradle -p android assembleDebug
       - run: gh release create "debug-$GITHUB_RUN_NUMBER" android/app/build/outputs/apk/debug/app-debug.apk --title "Debug build $GITHUB_RUN_NUMBER" --notes "Debug APK, Android 12+" --target "$GITHUB_SHA"
         env:

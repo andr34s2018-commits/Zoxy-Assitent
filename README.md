@@ -18,10 +18,9 @@ Needs a recent Chrome or Edge with WebGPU. Small models can make mistakes, so te
 ## Android
 Each push builds `app-debug.apk` and attaches it to a GitHub Release (Android 12+).
 
-## v4
-**ZoxyAssitent** (about 6 MB, all trained from random weights):
-- chat: a 3-layer word-level GPT (`python training/train_gpt.py <dir of english .yml>`), data from [chatterbot-corpus](https://github.com/gunthercox/chatterbot-corpus) (BSD-3)
-- programming basics: a classifier with prepared answers
-- images: a network that draws 21 simple shapes
+## v5
+Two models, both trained from random weights:
+- **ZoxyAssitent**: a small word-level GPT plus a classifier for programming basics
+- **ZImagea**: redraws 525 pictures of animals, plants, food, places and hearts (`python training/train_zimagea.py <dir>`); it cannot invent new scenes
 
-It is far weaker than large language models.
+Data: [chatterbot-corpus](https://github.com/gunthercox/chatterbot-corpus) (BSD-3), [Topical-Chat](https://github.com/alexa/Topical-Chat) (CDLA-Sharing-1.0), [Noto Emoji](https://github.com/googlefonts/noto-emoji) (Apache 2.0).

@@ -1,4 +1,5 @@
-import { answer, drawRequest, paint } from "./zoxy.js";
+import { answer } from "./zoxy.js";
+import { isImageRequest, loadZImagea, findPictures, paint } from "./images.js";
 import { loadGPT, chat as talk } from "./gpt.js";
 import { readFile, download, LIMIT } from "./files.js";
 
@@ -12,7 +13,7 @@ const ANSWER = `Now check your plan for mistakes, fix them, and write the final 
 
 const $ = (id) => document.getElementById(id);
 const chat = $("chat");
-let engine, zoxy, gpt, mode, attached, busy = false, stopped = false, history = [];
+let engine, zoxy, gpt, zimagea, mode, attached, busy = false, stopped = false, history = [];
 const EXT = { python: "py", javascript: "js", typescript: "ts", rust: "rs", kotlin: "kt", markdown: "md", bash: "sh", "c++": "cpp", "c#": "cs" };
 
 function el(tag, cls, text = "") {
@@ -70,7 +71,9 @@ $("load").onclick = async () => {
   bar.hidden = false;
   try {
     progress(0, "Starting");
-    if (choice === "zoxy") {
+    if (choice === "zimagea") {
+      zimagea ??= await loadZImagea();
+    } else if (choice === "zoxy") {
       await loadZoxy();
       progress(0.3, "Loading chat model");
       gpt ??= await loadGPT();
@@ -135,20 +138,18 @@ $("form").onsubmit = async (e) => {
   const base = [{ role: "system", content: system }, ...history.slice(-2)];
   try {
     let result;
-    const art = drawRequest(question);
-    if (art) await loadZoxy();
-    const shapes = art ? zoxy.img.shapes.filter((s) => art.words.includes(s) || art.words.includes(s + "s")).slice(0, 3) : [];
-    if (shapes.length) {
+    const art = mode === "zimagea" || isImageRequest(question);
+    if (art) zimagea ??= await loadZImagea();
+    const ids = art ? findPictures(zimagea, question) : [];
+    if (ids.length) {
       think.remove();
-      body.textContent = "Drawing";
-      await new Promise((done) => setTimeout(done, 30));
-      const canvas = paint(zoxy, shapes, art.color);
+      const canvas = paint(zimagea, ids);
       const png = await new Promise((done) => canvas.toBlob(done, "image/png"));
-      body.replaceChildren(canvas, saver(`${shapes.join("-")}.png`, png));
+      body.replaceChildren(el("div", "text", "Made by ZImagea"), canvas, saver(`${ids.map((i) => zimagea.names[i][0]).join("-")}.png`, png));
     } else if (mode === "zoxy") {
       think.remove();
       result = art
-        ? `ZoxyAssitent can draw: ${zoxy.img.shapes.join(", ")}. Try "draw a blue star".`
+        ? "ZImagea does not know that one. Try: dog, cat, tiger, rose, palm tree, apple, car, house."
         : attached
         ? `${attached.name}: ${attached.size} bytes, ${attached.text.split("\n").length} lines read. ZoxyAssitent cannot analyze content. Load Light or Strong.`
         : answer(zoxy, question) ?? (await talk(gpt, question, (t) => (body.textContent = t)));

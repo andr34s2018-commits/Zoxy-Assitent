@@ -6,8 +6,19 @@ pairs = []
 for f in sorted(glob.glob(sys.argv[1] + "/*.yml")):
     for c in yaml.safe_load(open(f))["conversations"]:
         pairs += [(tok(str(a)), tok(str(b))) for a, b in zip(c, c[1:])]
+pairs *= 3  # keep small talk prominent
+for d in json.load(open(sys.argv[1] + "/Topical-Chat-master/conversations/train.json")).values():
+    turns = [tok(c["message"]) for c in d["content"]]
+    pairs += [(a, b) for a, b in zip(turns, turns[1:]) if 1 < len(a) <= 16 and 1 < len(b) <= 16][:2]
+pairs = pairs[:14000]
+for e in json.load(open(sys.argv[1] + "/package/emoji.json")):
+    kind, x = e.get("subcategory", ""), (e["name"] or "").lower()
+    group = "animal" if kind.startswith("animal") else "plant" if kind.startswith("plant") else "food" if kind.startswith("food") else None
+    if group and " " not in x and x:
+        for q, a in ((f"what is a {x}?", f"a {x} is a kind of {group}."), (f"do you like the {x}?", f"yes, i like the {x}."), (f"tell me about the {x}.", f"the {x} is a {group} that many people know.")):
+            pairs.append((tok(q), tok(a)))
 count = collections.Counter(w for a, b in pairs for w in a + b)
-vocab = ["<pad>", "<u>", "<bot>", "<end>", "<unk>"] + [w for w, _ in count.most_common(4000)]
+vocab = ["<pad>", "<u>", "<bot>", "<end>", "<unk>"] + [w for w, _ in count.most_common(7000)]
 ix = {w: i for i, w in enumerate(vocab)}
 L, D, H, NL, B = 40, 128, 4, 3, 16
 enc = lambda ws: [ix.get(w, 4) for w in ws]
