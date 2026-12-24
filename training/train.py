@@ -1,9 +1,9 @@
-# Trains Zoxy Tiny from scratch (random weights, numpy only, no pretrained model)
-import numpy as np, json, re
+# Trains ZoxyAssitent from scratch (random weights, numpy only, no pretrained model)
+import numpy as np, json, re, time
 D, H = 1024, 64
-INTENTS = r"""hello;hi;hey;good morning|Hello! I'm Zoxy Tiny. Ask me a basic programming question.
-who are you;your name|I'm Zoxy Assistent. This is Zoxy Tiny, a very small model trained from scratch.
-what can you do;help me|I answer basic programming questions and remember what you teach me. For writing code and analyzing files, load a Light or Strong model.
+INTENTS = r"""hello;hi;hey;good morning|Hello! I'm ZoxyAssitent. Ask me a basic programming question.
+who are you;your name|I'm Zoxy Assistent. My built-in model is ZoxyAssitent, a very small one trained from scratch.
+what can you do;help me|I answer basic programming questions and draw simple shapes, like: draw a red heart. For writing code and analyzing files, load a Light or Strong model.
 thanks;thank you|You're welcome!
 a variable|A variable is a name for a value.\n```python\nage = 20\n```
 a function|A function is reusable code that takes input and returns output.\n```python\ndef add(a, b):\n    return a + b\n```
@@ -36,6 +36,28 @@ hello world in go|```go\npackage main\nimport "fmt"\nfunc main() { fmt.Println("
 hello world in rust|```rust\nfn main() { println!("Hello, world!"); }\n```
 hello world in php|```php\n<?php echo "Hello, world!";\n```
 hello world in kotlin|```kotlin\nfun main() = println("Hello, world!")\n```"""
+MORE = r"""a string|A string is text.\n```python\ns = "hi".upper()\n```
+a boolean|A boolean is true or false.
+if else;a condition|```python\nif x > 0:\n    print("yes")\nelse:\n    print("no")\n```
+a list comprehension|```python\nsquares = [n * n for n in range(5)]\n```
+a tuple|A tuple is an ordered collection that cannot change: `t = (1, 2)`.
+a closure|A closure is a function that remembers variables from where it was created.
+inheritance|A class can reuse another class.\n```python\nclass Puppy(Dog):\n    pass\n```
+a stack|A stack is last in, first out (push, pop).
+a queue|A queue is first in, first out.
+a linked list|A linked list is a chain of nodes, each pointing to the next.
+a binary tree|A binary tree has nodes with at most two children.
+a regular expression;regex|A regex matches text patterns, e.g. `\d+` matches digits.
+reading a file;read a file in python|```python\nwith open("a.txt") as f:\n    text = f.read()\n```
+a lambda function;arrow function|```javascript\nconst double = x => x * 2;\n```
+git clone;git push|`git clone URL` copies a repo. `git push` uploads your commits.
+an http status code;404 error|200 OK, 404 not found, 401 unauthorized, 500 server error.
+a database|A database stores data so it can be queried, usually with SQL.
+a compiler;interpreter|A compiler translates code before running. An interpreter runs it line by line.
+react;a component|```jsx\nfunction Hi({ name }) { return <h1>Hi {name}</h1>; }\n```
+sql insert;sql update|```sql\nINSERT INTO users (name) VALUES ('Ana');\nUPDATE users SET name = 'Bo' WHERE id = 1;\n```
+unit testing|A unit test checks one piece of code.\n```python\nassert add(2, 2) == 4\n```"""
+INTENTS += "\n" + MORE
 OFF = "what is the weather today|tell me a joke|who won the game|i am hungry|play some music|what time is it|recommend a movie|how old is the earth|buy a new phone|qwerty asdf zxcv|the price of gold|cook fried rice|my cat is sleeping|translate this sentence|book a flight".split("|")
 
 def feats(s):
@@ -49,28 +71,28 @@ def feats(s):
     return x / (np.linalg.norm(x) or 1)
 
 T = ["{}", "what is {}", "explain {}", "how do i use {}", "show me {}", "can you tell me about {}", "{} example", "please {}"]
-X, Y, A = [], [], []
+HELD = ["what does {} mean", "i want to learn {}"]  # never trained on, used to test
+X, Y, TX, TY, A = [], [], [], [], []
 for n, line in enumerate(INTENTS.split("\n")):
     keys, ans = line.split("|", 1)
     A.append(ans.replace("\\n", "\n"))
     for k in keys.split(";"):
         for t in T: X.append(feats(t.format(k))); Y.append(n)
-A.append("")  # unknown class
+        for t in HELD: TX.append(feats(t.format(k))); TY.append(n)
+A.append("")
 for o in OFF * 6: X.append(feats(o)); Y.append(len(A) - 1)
-X, Y = np.array(X), np.array(Y)
 r = np.random.default_rng(1)
-P = [r.normal(0, .1, (D, H)), np.zeros(H), r.normal(0, .1, (H, len(A))), np.zeros(len(A))]
-m = [0 * p for p in P]; v = [0 * p for p in P]
-for step in range(1, 601):
-    i = r.integers(0, len(X), 64)
-    h = np.maximum(X[i] @ P[0] + P[1], 0)
-    z = h @ P[2] + P[3]
-    q = np.exp(z - z.max(1, keepdims=True)); q /= q.sum(1, keepdims=True)
-    q[np.arange(64), Y[i]] -= 1; q /= 64
-    dh = q @ P[2].T * (h > 0)
-    for k, g in enumerate([X[i].T @ dh, dh.sum(0), h.T @ q, q.sum(0)]):
-        m[k] = .9 * m[k] + .1 * g; v[k] = .999 * v[k] + .001 * g * g
-        P[k] -= .01 * (m[k] / (1 - .9**step)) / (np.sqrt(v[k] / (1 - .999**step)) + 1e-8)
-pred = (np.maximum(X @ P[0] + P[1], 0) @ P[2] + P[3]).argmax(1)
-print("train accuracy", (pred == Y).mean())
-json.dump({"D": D, "A": A, "W": [np.round(p, 4).tolist() for p in P]}, open("tiny.json", "w"), separators=(",", ":"))
+W1, b1 = r.normal(0, .1, (D, H)), np.zeros(H)
+W2, b2 = r.normal(0, .1, (H, len(A))), np.zeros(len(A))
+sparse = [(np.nonzero(x)[0], x[np.nonzero(x)[0]].astype(float)) for x in X]
+STEPS, t0 = 2_000_000, time.time()
+for step, i in enumerate(r.integers(0, len(X), STEPS).tolist()):
+    idx, v = sparse[i]; lr = .2 * (1 - step / STEPS) + .002
+    h = np.maximum(v @ W1[idx] + b1, 0)
+    q = h @ W2 + b2; q = np.exp(q - q.max()); q /= q.sum(); q[Y[i]] -= 1
+    dh = (W2 @ q) * (h > 0)
+    W2 -= lr * h[:, None] * q; b2 -= lr * q
+    W1[idx] -= lr * v[:, None] * dh; b1 -= lr * dh
+acc = lambda X, Y: ((np.maximum(np.array(X) @ W1 + b1, 0) @ W2 + b2).argmax(1) == Y).mean()
+print(f"steps {STEPS} seconds {time.time()-t0:.0f} answers {len(A)-1} train {acc(X, Y):.3f} unseen phrasing {acc(TX, TY):.3f}")
+json.dump({"D": D, "A": A, "W": [np.round(p, 4).tolist() for p in (W1, b1, W2, b2)]}, open("zoxyassitent.json", "w"), separators=(",", ":"))

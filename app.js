@@ -1,4 +1,4 @@
-import { answer, similarity } from "./tiny.js";
+import { answer, drawRequest, paint } from "./zoxy.js";
 import { readFile, download, LIMIT } from "./files.js";
 
 const SYSTEM = `You are Zoxy Assistent, an expert programming assistant running on the open-source Qwen2.5-Coder model.
@@ -11,11 +11,7 @@ const ANSWER = `Now check your plan for mistakes, fix them, and write the final 
 
 const $ = (id) => document.getElementById(id);
 const chat = $("chat");
-let engine, tiny, mode, attached, busy = false, stopped = false, history = [];
-let lessons = [];
-try { lessons = JSON.parse(localStorage.getItem("zoxy-lessons")) ?? []; } catch {}
-const saveLessons = () => { try { localStorage.setItem("zoxy-lessons", JSON.stringify(lessons.slice(-200))); } catch {} };
-const recall = (q, min) => lessons.map((l) => ({ ...l, score: similarity(q, l.q) })).filter((l) => l.score > min).sort((a, b) => b.score - a.score);
+let engine, zoxy, mode, attached, busy = false, stopped = false, history = [];
 const EXT = { python: "py", javascript: "js", typescript: "ts", rust: "rs", kotlin: "kt", markdown: "md", bash: "sh", "c++": "cpp", "c#": "cs" };
 
 function el(tag, cls, text = "") {
@@ -47,25 +43,6 @@ function render(box, text) {
   });
 }
 
-function teachButton(question) {
-  const btn = el("button", "ghost", "Teach a better answer");
-  btn.type = "button";
-  btn.onclick = () => {
-    const box = el("textarea", "teach"), save = el("button", "", "Save lesson");
-    box.placeholder = "Type the answer Zoxy should remember";
-    save.type = "button";
-    save.onclick = () => {
-      if (!box.value.trim()) return;
-      lessons = lessons.filter((l) => l.q !== question).concat({ q: question, a: box.value.trim() });
-      saveLessons();
-      box.remove();
-      save.replaceWith(el("p", "", "Lesson saved."));
-    };
-    btn.replaceWith(box, save);
-  };
-  return btn;
-}
-
 async function generate(messages, max_tokens, onText) {
   const stream = await engine.chat.completions.create({ messages, max_tokens, temperature: 0.2, stream: true });
   let out = "";
@@ -77,6 +54,13 @@ async function generate(messages, max_tokens, onText) {
   return out;
 }
 
+async function loadZoxy() {
+  if (zoxy) return;
+  const res = await fetch("./zoxyassitent.json");
+  if (!res.ok) throw new Error("zoxyassitent.json is missing");
+  zoxy = await res.json();
+}
+
 $("load").onclick = async () => {
   const choice = $("model").value, bar = $("progress");
   const progress = (value, text) => { bar.value = value; $("status").textContent = `${Math.round(value * 100)}% ${text}`; };
@@ -85,10 +69,8 @@ $("load").onclick = async () => {
   bar.hidden = false;
   try {
     progress(0, "Starting");
-    if (choice === "tiny") {
-      const res = await fetch("./tiny.json");
-      if (!res.ok) throw new Error("tiny.json is missing");
-      tiny = await res.json();
+    if (choice === "zoxy") {
+      await loadZoxy();
     } else {
       const adapter = await navigator.gpu?.requestAdapter();
       if (!adapter) throw new Error("This device has no WebGPU support. Use Tiny");
@@ -125,7 +107,6 @@ $("file").onchange = async () => {
   }
 };
 $("detach").onclick = () => { attached = null; $("chip").hidden = true; };
-$("forget").onclick = () => { lessons = []; saveLessons(); $("status").textContent = "All lessons deleted."; };
 
 $("form").onsubmit = async (e) => {
   e.preventDefault();
@@ -146,18 +127,28 @@ $("form").onsubmit = async (e) => {
   $("send").disabled = $("load").disabled = $("clear").disabled = true;
   $("stop").hidden = false;
 
-  const notes_ = recall(question, 0.45).slice(0, 2).map((l) => `Q: ${l.q}\nA: ${l.a.slice(0, 300)}`).join("\n");
-  const system = SYSTEM + (notes_ ? `\nThe user taught you these, use them when relevant:\n${notes_}` : "");
+  const system = SYSTEM;
   const prompt = attached ? `File "${attached.name}":\n${attached.text}\n\nRequest: ${question}` : question;
   const base = [{ role: "system", content: system }, ...history.slice(-2)];
   try {
     let result;
-    if (mode === "tiny") {
+    const art = drawRequest(question);
+    if (art) await loadZoxy();
+    const shape = art && zoxy.img.shapes.find((s) => art.words.includes(s) || art.words.includes(s + "s"));
+    if (shape) {
       think.remove();
-      const lesson = recall(question, 0.75)[0];
-      result = lesson?.a ?? (attached
-        ? `${attached.name}: ${attached.size} bytes, ${attached.text.split("\n").length} lines read. Tiny cannot analyze content. Load Light or Strong.`
-        : answer(tiny, question));
+      body.textContent = "Drawing";
+      await new Promise((done) => setTimeout(done, 30));
+      const canvas = paint(zoxy, shape, art.color);
+      const png = await new Promise((done) => canvas.toBlob(done, "image/png"));
+      body.replaceChildren(canvas, saver(`${shape}.png`, png));
+    } else if (mode === "zoxy") {
+      think.remove();
+      result = art
+        ? `ZoxyAssitent can draw: ${zoxy.img.shapes.join(", ")}. Try "draw a blue star".`
+        : attached
+        ? `${attached.name}: ${attached.size} bytes, ${attached.text.split("\n").length} lines read. ZoxyAssitent cannot analyze content. Load Light or Strong.`
+        : answer(zoxy, question);
     } else {
       const ask = { role: "user", content: `${prompt}\n\n${PLAN}` };
       const plan = await generate([...base, ask], 300, (t) => (notes.textContent = t));
@@ -166,7 +157,7 @@ $("form").onsubmit = async (e) => {
     }
     if (result) {
       render(body, result);
-      reply.append(saver("zoxy-reply.md", result), teachButton(question));
+      reply.append(saver("zoxy-reply.md", result));
       history.push({ role: "user", content: question.slice(0, 1000) }, { role: "assistant", content: result.slice(0, 1000) });
     }
   } catch (err) {

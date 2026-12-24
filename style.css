@@ -23,4 +23,4 @@ pre{background:#100c24;color:#eeeaff;padding:12px;border-radius:10px;overflow-x:
 .save input{flex:1}
 textarea{flex:1;resize:none}
 .teach{width:100%;margin:6px 0}
-footer{text-align:center}
+canvas{max-width:100%;border-radius:12px;display:block;margin-bottom:6px}

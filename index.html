@@ -10,7 +10,7 @@
 <header><b class="logo">Z</b><h1>Zoxy Assistent</h1><button id="clear" class="ghost">New chat</button></header>
 <section class="bar">
   <select id="model" aria-label="Model">
-    <option value="tiny">Tiny: 0.5 MB, basics only</option>
+    <option value="zoxy">ZoxyAssitent: 1 MB, basics and shape drawing</option>
     <option value="Qwen2.5-Coder-1.5B-Instruct">Light: about 1 GB</option>
     <option value="Qwen2.5-Coder-7B-Instruct">Strong: about 5 GB</option>
   </select>
@@ -18,7 +18,7 @@
   <progress id="progress" max="1" value="0" hidden></progress>
   <p id="status" role="status">Choose a model and load it.</p>
 </section>
-<main id="chat"><p class="empty">Ask a coding question, attach a file, or ask me to create one.</p></main>
+<main id="chat"><p class="empty">Ask a coding question, attach a file, or try: draw a red heart.</p></main>
 <div id="chip" hidden><span></span><button class="ghost" id="detach">Remove</button></div>
 <form id="form">
   <label class="attach" aria-label="Attach file">+<input id="file" type="file" hidden></label>
@@ -26,7 +26,6 @@
   <button id="send" disabled>Send</button>
   <button id="stop" type="button" hidden>Stop</button>
 </form>
-<footer><button class="ghost" id="forget">Forget lessons</button></footer>
 <script type="module" src="app.js"></script>
 </body>
 </html>

@@ -36,6 +36,7 @@ export async function readFile(file) {
 }
 
 async function toBlob(name, text) {
+  if (text instanceof Blob) return text;
   const ext = name.split(".").pop().toLowerCase();
   if (ext === "pdf") {
     const { jsPDF } = await import(CDN + "jspdf@4.2.1/+esm");

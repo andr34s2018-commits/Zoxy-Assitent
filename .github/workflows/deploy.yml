@@ -18,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: node --check app.js
-      - run: mkdir site && cp index.html style.css app.js files.js tiny.js tiny.json site/
+      - run: mkdir site && cp index.html style.css app.js files.js zoxy.js zoxyassitent.json site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
