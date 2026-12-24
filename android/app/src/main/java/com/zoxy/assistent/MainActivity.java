@@ -1,6 +1,17 @@
 package com.zoxy.assistent;
 
 import android.app.Activity;
+import android.content.ContentValues;
+import android.content.Intent;
+import android.net.Uri;
+import android.provider.MediaStore;
+import android.util.Base64;
+import android.webkit.JavascriptInterface;
+import android.webkit.MimeTypeMap;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.widget.Toast;
+import java.io.OutputStream;
 import android.os.Bundle;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -9,6 +20,46 @@ import android.webkit.WebViewClient;
 import androidx.webkit.WebViewAssetLoader;
 
 public class MainActivity extends Activity {
+    private ValueCallback<Uri[]> picker;
+
+    // Saves to Downloads, then opens the file if an app can
+    @JavascriptInterface
+    public void save(String name, String data) {
+        String ext = name.substring(name.lastIndexOf('.') + 1).toLowerCase();
+        String known = MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext);
+        String mime = known != null ? known : "application/octet-stream";
+        String message = "Saved to Downloads: " + name;
+        Uri saved = null;
+        try {
+            ContentValues values = new ContentValues();
+            values.put(MediaStore.Downloads.DISPLAY_NAME, name);
+            values.put(MediaStore.Downloads.MIME_TYPE, mime);
+            saved = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+            try (OutputStream out = getContentResolver().openOutputStream(saved)) {
+                out.write(Base64.decode(data, Base64.DEFAULT));
+            }
+        } catch (Exception e) {
+            saved = null;
+            message = "Could not save the file";
+        }
+        final Uri uri = saved;
+        final String text = message;
+        runOnUiThread(() -> {
+            Toast.makeText(this, text, Toast.LENGTH_LONG).show();
+            if (uri == null) return;
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(uri, mime)
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
+            } catch (Exception ignored) { }
+        });
+    }
+
+    @Override
+    protected void onActivityResult(int request, int result, Intent data) {
+        if (picker != null) picker.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data));
+        picker = null;
+    }
+
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -19,6 +70,16 @@ public class MainActivity extends Activity {
         WebView web = new WebView(this);
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
+        web.addJavascriptInterface(this, "ZoxyAndroid");
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if (picker != null) picker.onReceiveValue(null);
+                picker = callback;
+                startActivityForResult(params.createIntent(), 1);
+                return true;
+            }
+        });
         web.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {

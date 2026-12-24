@@ -17,3 +17,6 @@ Needs a recent Chrome or Edge with WebGPU. Small models can make mistakes, so te
 
 ## Android
 Each push builds `app-debug.apk` and attaches it to a GitHub Release (Android 12+).
+
+## v2
+File upload, file downloads, load progress, lessons you teach, and Zoxy Tiny: a small classifier trained from scratch with `python training/train.py`. Tiny picks prepared answers; it does not generate new text.
