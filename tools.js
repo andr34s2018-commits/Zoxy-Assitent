@@ -109,7 +109,7 @@ export function codeExample(question) {
 
 // Runs in a worker so it cannot touch the page, and is stopped after 2 seconds
 export function runJS(code) {
-  const source = `const out = []; console.log = (...a) => out.push(a.map((v) => typeof v === "object" ? JSON.stringify(v) : String(v)).join(" "));
+  const source = `const out = []; console.log = (...a) => { out.push(a.map((v) => typeof v === "object" ? JSON.stringify(v) : String(v)).join(" ")); };
 onmessage = (e) => { try { const r = eval(e.data); if (r !== undefined) console.log(r); } catch (err) { console.log(String(err)); } postMessage(out.join("\\n")); };`;
   const url = URL.createObjectURL(new Blob([source], { type: "text/javascript" }));
   const worker = new Worker(url);

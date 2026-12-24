@@ -91,7 +91,10 @@ public class MainActivity extends Activity {
 
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
-                return loader.shouldInterceptRequest(r.getUrl());
+                WebResourceResponse response = loader.shouldInterceptRequest(r.getUrl());
+                // Module scripts are refused without a JavaScript type
+                if (response != null && String.valueOf(r.getUrl().getPath()).endsWith(".mjs")) response.setMimeType("text/javascript");
+                return response;
             }
         });
         setContentView(web);

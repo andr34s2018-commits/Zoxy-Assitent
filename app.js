@@ -1,9 +1,10 @@
 import { answer } from "./zoxy.js";
 import { loadGPT, chat as talk } from "./gpt.js";
 import { isImageRequest, loadZImages, findPictures, paint } from "./images.js";
-import { calculate, codeExample, runJS, searchWeb, searchImages } from "./tools.js";
+import { calculate, codeExample, searchWeb, searchImages } from "./tools.js";
 import { readFile, download } from "./files.js";
 import { loadZoxyCode, writeCode } from "./zoxycode.js";
+import { openTerminal } from "./terminal.js";
 
 const $ = (id) => document.getElementById(id);
 const chat = $("chat");
@@ -45,11 +46,7 @@ function render(box, text) {
     const info = part.split("\n")[0].trim(), lang = info === "js" ? "javascript" : info, code = part.replace(/^[^\n]*\n/, "");
     const ext = { python: "py", javascript: "js" }[lang] ?? (lang || "txt");
     box.append(el("pre", "", code), saver(`zoxy.${ext}`, code));
-    if (lang === "javascript") {
-      const out = el("pre", "");
-      out.hidden = true;
-      box.append(button("Run", async () => { out.hidden = false; out.textContent = await runJS(code); }), out);
-    }
+    box.append(button("Run in terminal", () => openTerminal(code, lang, true)));
   });
 }
 
@@ -131,7 +128,10 @@ async function reply(question, body) {
     body.append(google(q));
   };
   const run = question.match(/^run[:\s]+([\s\S]+)/i);
-  if (run) return show("```text\n" + (await runJS(run[1])) + "\n```");
+  if (run) {
+    openTerminal(run[1], "javascript", true);
+    return show("Opened in the terminal.");
+  }
   if (mode === "zimages" || isImageRequest(question)) return pictures(question, body);
   if (mode === "zoxycode") {
     const math = calculate(question);
@@ -184,4 +184,5 @@ $("input").onkeydown = (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey
 $("clear").onclick = () => chat.replaceChildren(el("p", "empty", "New chat started."));
 
 $("stop").onclick = () => stopper?.abort();
+$("shell").onclick = () => openTerminal();
 $("load").click();

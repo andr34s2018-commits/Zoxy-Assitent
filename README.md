@@ -25,3 +25,6 @@ Data: chatterbot-corpus (BSD-3), Topical-Chat (CDLA-Sharing-1.0), Noto Emoji (Ap
 
 ## v7
 Adds **Zoxy Code**: [SmolLM2-135M-Instruct](https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct) (Apache 2.0, GGUF Q4_K_M, 105 MB), run with [wllama](https://github.com/ngxson/wllama) (MIT). Downloaded on first use, then works offline. Run `bash vendor.sh` before serving locally. A model this small often writes wrong code.
+
+## v8
+Terminal: JavaScript and Python (Pyodide) run on the device; Rust, C, C++, Java, Go, PHP, Ruby and C# are sent to [wandbox.org](https://wandbox.org).

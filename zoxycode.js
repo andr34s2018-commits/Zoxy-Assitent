@@ -19,8 +19,7 @@ export async function writeCode(model, request, onText, abortSignal) {
   const stream = await model.createChatCompletion({
     messages: [{ role: "system", content: SYSTEM }, { role: "user", content: request }],
     max_tokens: 400,
-    temperature: 0.2,
-    repeat_penalty: 1.1,
+    temperature: 0,
     stream: true,
     abortSignal,
   });
