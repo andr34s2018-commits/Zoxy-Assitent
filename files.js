@@ -70,7 +70,7 @@ export async function download(name, text) {
   const blob = await toBlob(name, text);
   if (window.ZoxyAndroid) {
     const reader = new FileReader();
-    reader.onload = () => window.ZoxyAndroid.save(name, reader.result.split(",")[1] ?? "");
+    reader.onload = () => window.ZoxyAndroid.save(window.ZOXY_KEY, name, reader.result.split(",")[1] ?? "");
     return reader.readAsDataURL(blob);
   }
   const a = document.createElement("a");

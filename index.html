@@ -8,17 +8,16 @@
 </head>
 <body>
 <header><b class="logo">Z</b><h1>Zoxy Assistent</h1><button id="calc" class="ghost">Calculator</button><button id="shell" class="ghost">Terminal</button><button id="clear" class="ghost">New chat</button></header>
-<section class="bar">
-  <select id="model" aria-label="Model">
-    <option value="zoxy">ZoxyAssitent: chat model</option>
-    <option value="zoxycode">Zoxy Code: coding, 149 MB download</option>
-    <option value="zimages">ZImages: image generator</option>
-    </select>
-  <button id="load">Load model</button>
-  <progress id="progress" max="1" value="0" hidden></progress>
-  <p id="status" role="status">Choose a model and load it.</p>
-</section>
-<main id="chat"><p class="empty">Ask a coding question, attach a file, or try: draw a red heart.</p></main>
+<nav class="tabs" id="tabs">
+  <button type="button" data-model="zoxy">Zoxy Assitent</button>
+  <button type="button" data-model="zoxycode">Zoxy Code</button>
+  <button type="button" data-model="zimages">ZImages</button>
+</nav>
+<select id="model" hidden><option value="zoxy"></option><option value="zoxycode"></option><option value="zimages"></option></select>
+<button id="load" hidden></button>
+<progress id="progress" max="1" value="0" hidden></progress>
+<p id="status" role="status"></p>
+<main id="chat"></main>
 <div id="chip" hidden><span></span><button class="ghost" id="detach">Remove</button></div>
 <form id="form">
   <label class="attach" aria-label="Attach file">+<input id="file" type="file" hidden></label>
@@ -31,6 +30,10 @@
   <input id="sum" aria-label="Calculation" placeholder="2x + 5 = 17">
   <pre id="result" role="status"></pre>
   <div id="keys"></div>
+</dialog>
+<dialog id="preview">
+  <div class="save"><button id="tall" class="ghost">Vertical</button><button id="wide" class="ghost">Horizontal</button><h1></h1><button id="exit" aria-label="Close preview">×</button></div>
+  <iframe id="frame" sandbox="allow-scripts" title="Preview"></iframe>
 </dialog>
 <dialog id="terminal">
   <div class="save"><select id="lang" aria-label="Language"></select><button id="run">Run</button><button id="halt">Stop</button><button id="close" class="ghost">Close</button></div>

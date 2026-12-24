@@ -1,4 +1,4 @@
-# Small word-level GPT trained from random weights. Run repeatedly: it resumes from v6.ckpt.npz
+# Small word-level GPT trained from random weights. Run repeatedly: it resumes from v10.ckpt.npz
 # Data: english/*.yml from github.com/gunthercox/chatterbot-corpus (BSD-3)
 import sys, glob, re, time, json, os, collections, numpy as np, jax, jax.numpy as jnp, yaml
 tok = lambda s: re.findall(r"[a-z0-9']+|[.,!?]|[\U0001F300-\U0001FAFF\u2600-\u27BF]", s.lower())
@@ -26,7 +26,16 @@ what are you doing?|i am chatting with you.
 do you speak english?|yes, i speak english.
 😊|you look happy today.
 😢|oh no, what happened?
-❤|sending love back to you."""
+❤|sending love back to you.
+do you remember me?|yes, i keep our conversation on your phone.
+can you run code?|yes, open the terminal and press run.
+can you make a website?|write html in the terminal and run it in full screen.
+thank you so much|you are very welcome!
+how was your day?|my day is good because we are talking.
+i have a question|sure, what would you like to ask?
+help me study|of course. which topic are you studying?
+you are smart|thank you, i am still learning.
+you are wrong|sorry about that. can you tell me more?"""
 pairs += [(tok(q), tok(a)) for q, a in (line.split("|") for line in NEW.split("\n"))] * 25
 for e in json.load(open(sys.argv[1] + "/package/emoji.json")):
     kind, x = e.get("subcategory", ""), (e["name"] or "").lower()
@@ -73,7 +82,7 @@ def step(P, m, v, t, x):
     P = jax.tree.map(lambda p, m, v: p - 1.5e-3 * (m / (1 - .9**t)) / (jnp.sqrt(v / (1 - .99**t)) + 1e-8), P, m, v)
     return P, m, v, l
 m = jax.tree.map(jnp.zeros_like, P); v = jax.tree.map(jnp.zeros_like, P); t = 0
-fresh = not os.path.exists("v6.ckpt.npz")
+fresh = not os.path.exists("v10.ckpt.npz")
 if fresh:  # warm start from the previous release, matching words by name
     old = json.load(open("gpt.json")); w = np.fromfile("gpt.bin", np.float32); off = 0
     where = {x: i for i, x in enumerate(old["vocab"])}
@@ -86,13 +95,13 @@ if fresh:  # warm start from the previous release, matching words by name
             a = E
         P[k] = jnp.array(a)
 if not fresh:
-    z = np.load("v6.ckpt.npz"); t = int(z["t"])
+    z = np.load("v10.ckpt.npz"); t = int(z["t"])
     P, m, v = ({k: jnp.array(z[p + k]) for k in P} for p in "Pmv")
 t0 = time.time()
 while time.time() - t0 < 250:
     t += 1
     P, m, v, l = step(P, m, v, t, data[r.integers(0, len(data), B) if t % 7 else (np.arange(B) + t) % len(data)])
-np.savez("v6.ckpt.npz", t=t, **{p + k: np.array(d[k]) for p, d in (("P", P), ("m", m), ("v", v)) for k in d})
+np.savez("v10.ckpt.npz", t=t, **{p + k: np.array(d[k]) for p, d in (("P", P), ("m", m), ("v", v)) for k in d})
 keys = list(P)
 np.concatenate([np.asarray(P[k], np.float32).ravel() for k in keys]).tofile("gpt.bin")
 json.dump({"vocab": vocab, "L": L, "D": D, "H": H, "NL": NL, "shapes": [[k, list(P[k].shape)] for k in keys]}, open("gpt.json", "w"), separators=(",", ":"))

@@ -15,9 +15,9 @@ export async function loadZoxyCode(onProgress) {
   return model;
 }
 
-export async function writeCode(model, request, onText, abortSignal) {
+export async function writeCode(model, request, onText, abortSignal, history = [], name) {
   const stream = await model.createChatCompletion({
-    messages: [{ role: "system", content: SYSTEM }, { role: "user", content: request }],
+    messages: [{ role: "system", content: name ? `${SYSTEM} The user's name is ${name}.` : SYSTEM }, ...history, { role: "user", content: request }],
     max_tokens: 400,
     temperature: 0,
     stream: true,

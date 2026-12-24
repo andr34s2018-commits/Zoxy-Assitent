@@ -40,7 +40,7 @@ order = r.permutation(n)
 while time.time() - t0 < 220:
     if (t * 64) % n < 64 or len(order) != n: order = r.permutation(n)
     ids = order[np.arange(t*64, t*64 + 64) % n]; t += 1
-    P, m, v, l = step(P, m, v, t, ids, 2.5e-3 * max(.2, 1 - t / 16000))
+    P, m, v, l = step(P, m, v, t, ids, 1.6e-3 * max(.12, 1 - max(0, t - 13865) / 11000))
 np.savez("z9.ckpt.npz", t=t, **{f"{k}{i}": np.asarray(a[i]) for k, a in zip("Pmv", (P, m, v)) for i in range(7)})
 err = float(np.mean([np.mean((np.asarray(net(P, np.arange(i, min(i+64, n)))) - np.asarray(Y[i:i+64]))**2) for i in range(0, n, 64)]))
 shapes, blobs = [], []

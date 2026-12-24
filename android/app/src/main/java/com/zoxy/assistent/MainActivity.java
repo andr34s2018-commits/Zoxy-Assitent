@@ -23,8 +23,21 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> picker;
 
     // Saves to Downloads, then opens the file if an app can
+    // Frames can see this interface too, so calls need a key only the app page receives
+    private final String key = java.util.UUID.randomUUID().toString();
+
     @JavascriptInterface
-    public void save(String name, String data) {
+    public void orientation(String given, String mode) {
+        if (!key.equals(given)) return;
+        int value = "landscape".equals(mode) ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                : "portrait".equals(mode) ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+                : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
+        runOnUiThread(() -> setRequestedOrientation(value));
+    }
+
+    @JavascriptInterface
+    public void save(String given, String name, String data) {
+        if (!key.equals(given)) return;
         String ext = name.substring(name.lastIndexOf('.') + 1).toLowerCase();
         String known = MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext);
         String mime = known != null ? known : "application/octet-stream";
@@ -81,6 +94,11 @@ public class MainActivity extends Activity {
             }
         });
         web.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView v, String url) {
+                v.evaluateJavascript("window.ZOXY_KEY='" + key + "'", null);
+            }
+
             // Links to other sites open in the phone's browser
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {

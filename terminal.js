@@ -1,11 +1,12 @@
 import { runJS } from "./tools.js";
+import { openPreview } from "./preview.js";
 
 const ONLINE = { rust: "Rust", c: "C", cpp: "C++", java: "Java", go: "Go", php: "PHP", ruby: "Ruby", csharp: "C#" };
 const ALIAS = { py: "python", python3: "python", js: "javascript", node: "javascript", rs: "rust", "c++": "cpp", golang: "go", rb: "ruby", cs: "csharp" };
 const $ = (id) => document.getElementById(id);
 let python, cancel, compilers, current = 0;
 
-for (const name of ["python", "javascript", ...Object.keys(ONLINE)]) $("lang").add(new Option(name, name));
+for (const name of ["python", "javascript", "html", "css", ...Object.keys(ONLINE)]) $("lang").add(new Option(name, name));
 
 function runPython(code, stdin, status) {
   return new Promise((done) => {
@@ -50,6 +51,7 @@ async function run() {
   const lang = $("lang").value, code = $("code").value, stdin = $("stdin").value, id = ++current;
   const show = (text) => { if (id === current) $("output").textContent = text; };
   cancel?.();
+  if (lang === "html" || lang === "css") return openPreview(code, lang);
   $("run").disabled = true;
   try {
     if (lang === "javascript") show(await runJS(code));
@@ -68,7 +70,7 @@ async function run() {
 export function openTerminal(code, language, autorun) {
   if (code !== undefined) {
     const name = ALIAS[language] ?? language;
-    $("lang").value = name === "javascript" || name in ONLINE ? name : "python";
+    $("lang").value = ["javascript", "html", "css"].includes(name) || name in ONLINE ? name : "python";
     $("code").value = code;
     $("output").textContent = "";
   }

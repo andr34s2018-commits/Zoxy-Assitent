@@ -15,7 +15,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "8.9" }
       - run: bash vendor.sh
-      - run: mkdir -p android/app/src/main/assets && cp index.html style.css app.js files.js zoxy.js zoxyassitent.json gpt.js gpt.json gpt.bin images.js zimages.json zimages.bin tools.js zoxycode.js terminal.js pyworker.js calculator.js android/app/src/main/assets/ && cp -r vendor android/app/src/main/assets/
+      - run: mkdir -p android/app/src/main/assets && cp index.html style.css app.js files.js zoxy.js zoxyassitent.json gpt.js gpt.json gpt.bin images.js zimages.json zimages.bin tools.js zoxycode.js terminal.js pyworker.js calculator.js memory.js preview.js android/app/src/main/assets/ && cp -r vendor android/app/src/main/assets/
       - run: gradle -p android assembleDebug
       - run: gh release create "debug-$GITHUB_RUN_NUMBER" android/app/build/outputs/apk/debug/app-debug.apk --title "Debug build $GITHUB_RUN_NUMBER" --notes "Debug APK, Android 12+" --target "$GITHUB_SHA"
         env:

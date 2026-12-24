@@ -7,6 +7,7 @@ import { loadZoxyCode, writeCode } from "./zoxycode.js";
 import { openTerminal } from "./terminal.js";
 import { openCalculator } from "./calculator.js";
 import { toExpression } from "./tools.js";
+import { turns, forget, remember, recall, followUp, context, userName } from "./memory.js";
 
 const $ = (id) => document.getElementById(id);
 const chat = $("chat");
@@ -42,6 +43,7 @@ function saver(name, content) {
 
 // textContent only: model and web text is never parsed as HTML
 function render(box, text) {
+  box.dataset.text = text;
   box.replaceChildren();
   text.split("```").forEach((part, i) => {
     if (i % 2 === 0) return box.append(el("div", "text", part.trim()));
@@ -116,13 +118,17 @@ async function pictures(question, body) {
     }
   }
   if (!ids.length) return body.replaceChildren(el("div", "text", "ZImages cannot draw that offline. Try: a cat and a tree at night."), google(query));
+  body.dataset.prompt = question;
   const canvas = paint(zimages, ids, scene);
   const png = await new Promise((done) => canvas.toBlob(done, "image/png"));
   body.replaceChildren(el("div", "text", missed ? "Made by ZImages (some things are missing)" : "Made by ZImages"), canvas, saver("zimages.png", png));
 }
 
-async function reply(question, body) {
+async function reply(asked, body) {
   const show = (text) => render(body, text);
+  const memory = recall(asked);
+  if (memory) return show(memory);
+  const question = followUp(asked);
   const web = async (q) => {
     const found = await searchWeb(q);
     show(found.text);
@@ -134,14 +140,15 @@ async function reply(question, body) {
     openTerminal(run[1], "javascript", true);
     return show("Opened in the terminal.");
   }
-  if (mode === "zimages" || isImageRequest(question)) return pictures(question, body);
+  if (mode === "zimages" || isImageRequest(question) || (question !== asked && !calculate(question))) return pictures(question, body);
   if (mode === "zoxycode") {
     const math = calculate(question);
-    if (math) return show(math);
+    if (math) return show(`Calculator tool\n${math}`);
     stopper = new AbortController();
     $("stop").hidden = false;
     const request = attached ? `${question}\n\nFile ${attached.name}:\n${attached.text.slice(0, 2000)}` : question;
-    const out = await writeCode(coder, request, (t) => (body.textContent = t), stopper.signal);
+    const out = await writeCode(coder, request, (t) => (body.textContent = t), stopper.signal,
+      context("zoxycode"), userName());
     $("stop").hidden = true;
     return show(out || "Stopped.");
   }
@@ -179,6 +186,7 @@ $("form").onsubmit = async (e) => {
   $("send").disabled = $("load").disabled = true;
   try {
     await reply(question, body);
+    remember(mode, question, body.dataset.text ?? "(picture)", body.dataset.prompt);
   } catch (err) {
     body.textContent = `Something went wrong: ${err.message}`;
   }
@@ -188,9 +196,41 @@ $("form").onsubmit = async (e) => {
   chat.scrollTop = chat.scrollHeight;
 };
 $("input").onkeydown = (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) $("form").requestSubmit(); };
-$("clear").onclick = () => chat.replaceChildren(el("p", "empty", "New chat started."));
+function ask(text) {
+  $("input").value = text;
+  $("form").requestSubmit();
+}
+function welcome() {
+  const box = el("div", "empty", "What shall we make today?");
+  for (const text of ["my name is Budi", "2x + 5 = 17", "draw a woman and a dog"]) box.append(button(text, () => ask(text)));
+  chat.replaceChildren(box);
+}
+function restore() {
+  if (!turns().length) return welcome();
+  for (const turn of turns()) {
+    const box = el("div", "msg"), body = el("div", "");
+    render(body, turn.a);
+    box.append(body);
+    if (turn.prompt) box.append(button("Draw again", () => ask(`draw ${turn.prompt.replace(/^(please )?draw /i, "")}`)));
+    chat.append(el("div", "msg user", turn.q), box);
+  }
+  chat.scrollTop = chat.scrollHeight;
+}
+$("clear").onclick = () => { if (!busy) { forget(); welcome(); } };
 
+const tabs = [...$("tabs").children];
+for (const tab of tabs) {
+  tab.onclick = async () => {
+    if (busy) return;
+    $("model").value = tab.dataset.model;
+    $("tabs").classList.add("busy");
+    await $("load").onclick();
+    $("tabs").classList.remove("busy");
+    tabs.forEach((t) => t.classList.toggle("on", t.dataset.model === mode));
+  };
+}
+restore();
 $("stop").onclick = () => stopper?.abort();
 $("calc").onclick = () => openCalculator();
 $("shell").onclick = () => openTerminal();
-$("load").click();
+tabs[0].click();
