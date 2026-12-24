@@ -22,3 +22,6 @@ Each push builds `app-debug.apk` and attaches it to a GitHub Release (Android 12
 Only two models, both small: **ZoxyAssitent** (chat) and **ZImages** (1023 pictures). Tools: calculator, a few code examples, a JavaScript runner, Wikipedia and Wikimedia Commons search. It cannot write arbitrary code or draw arbitrary images.
 
 Data: chatterbot-corpus (BSD-3), Topical-Chat (CDLA-Sharing-1.0), Noto Emoji (Apache 2.0).
+
+## v7
+Adds **Zoxy Code**: [SmolLM2-135M-Instruct](https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct) (Apache 2.0, GGUF Q4_K_M, 105 MB), run with [wllama](https://github.com/ngxson/wllama) (MIT). Downloaded on first use, then works offline. Run `bash vendor.sh` before serving locally. A model this small often writes wrong code.

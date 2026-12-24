@@ -3,10 +3,11 @@ import { loadGPT, chat as talk } from "./gpt.js";
 import { isImageRequest, loadZImages, findPictures, paint } from "./images.js";
 import { calculate, codeExample, runJS, searchWeb, searchImages } from "./tools.js";
 import { readFile, download } from "./files.js";
+import { loadZoxyCode, writeCode } from "./zoxycode.js";
 
 const $ = (id) => document.getElementById(id);
 const chat = $("chat");
-let zoxy, gpt, zimages, mode, attached, busy = false;
+let zoxy, gpt, zimages, coder, stopper, mode, attached, busy = false;
 
 function el(tag, cls, text = "") {
   const e = document.createElement(tag);
@@ -41,7 +42,7 @@ function render(box, text) {
   box.replaceChildren();
   text.split("```").forEach((part, i) => {
     if (i % 2 === 0) return box.append(el("div", "text", part.trim()));
-    const lang = part.split("\n")[0].trim(), code = part.replace(/^[^\n]*\n/, "");
+    const info = part.split("\n")[0].trim(), lang = info === "js" ? "javascript" : info, code = part.replace(/^[^\n]*\n/, "");
     const ext = { python: "py", javascript: "js" }[lang] ?? (lang || "txt");
     box.append(el("pre", "", code), saver(`zoxy.${ext}`, code));
     if (lang === "javascript") {
@@ -64,6 +65,7 @@ $("load").onclick = async () => {
   try {
     progress(0.1, "Loading");
     if (choice === "zimages") await loadImages();
+    else if (choice === "zoxycode") coder ??= await loadZoxyCode((p) => progress(p, "Downloading Zoxy Code (once)"));
     else {
       zoxy ??= await (await fetch("./zoxyassitent.json")).json();
       progress(0.5, "Loading chat model");
@@ -131,6 +133,16 @@ async function reply(question, body) {
   const run = question.match(/^run[:\s]+([\s\S]+)/i);
   if (run) return show("```text\n" + (await runJS(run[1])) + "\n```");
   if (mode === "zimages" || isImageRequest(question)) return pictures(question, body);
+  if (mode === "zoxycode") {
+    const math = calculate(question);
+    if (math) return show(math);
+    stopper = new AbortController();
+    $("stop").hidden = false;
+    const request = attached ? `${question}\n\nFile ${attached.name}:\n${attached.text.slice(0, 2000)}` : question;
+    const out = await writeCode(coder, request, (t) => (body.textContent = t), stopper.signal);
+    $("stop").hidden = true;
+    return show(out || "Stopped.");
+  }
   const search = question.match(/^(?:search(?: for)?|google|cari|who is|who was)\s+(.+)/i);
   if (search) return web(search[1]);
   const result = calculate(question) ?? codeExample(question);
@@ -139,7 +151,7 @@ async function reply(question, body) {
   const known = answer(zoxy, question);
   if (known) return show(known);
   if (/\b(write|make|create|build)\b.*\b(code|program|app|script|website|game|function)\b/i.test(question)) {
-    show("I cannot write that from scratch. I have examples for factorial, fibonacci, prime, reverse and to-do.");
+    show("Choose Zoxy Code to write new code. ZoxyAssitent cannot. I have examples for factorial, fibonacci, prime, reverse and to-do.");
     return body.append(google(question));
   }
   const what = question.match(/^what (?:is|are) (?:an? |the )?(.+?)\??$/i);
@@ -163,6 +175,7 @@ $("form").onsubmit = async (e) => {
   } catch (err) {
     body.textContent = `Something went wrong: ${err.message}`;
   }
+  $("stop").hidden = true;
   busy = false;
   $("send").disabled = $("load").disabled = false;
   chat.scrollTop = chat.scrollHeight;
@@ -170,4 +183,5 @@ $("form").onsubmit = async (e) => {
 $("input").onkeydown = (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) $("form").requestSubmit(); };
 $("clear").onclick = () => chat.replaceChildren(el("p", "empty", "New chat started."));
 
+$("stop").onclick = () => stopper?.abort();
 $("load").click();

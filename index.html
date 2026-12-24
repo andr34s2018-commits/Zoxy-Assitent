@@ -11,6 +11,7 @@
 <section class="bar">
   <select id="model" aria-label="Model">
     <option value="zoxy">ZoxyAssitent: chat model</option>
+    <option value="zoxycode">Zoxy Code: coding, 105 MB download</option>
     <option value="zimages">ZImages: image generator</option>
     </select>
   <button id="load">Load model</button>
@@ -23,6 +24,7 @@
   <label class="attach" aria-label="Attach file">+<input id="file" type="file" hidden></label>
   <textarea id="input" rows="2" placeholder="Message Zoxy"></textarea>
   <button id="send" disabled>Send</button>
+  <button id="stop" type="button" hidden>Stop</button>
   </form>
 <script type="module" src="app.js"></script>
 </body>
