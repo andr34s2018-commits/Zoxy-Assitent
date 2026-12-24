@@ -1,7 +1,7 @@
-# Small word-level GPT trained from random weights. Run repeatedly: it resumes from gpt.ckpt.npz
+# Small word-level GPT trained from random weights. Run repeatedly: it resumes from v6.ckpt.npz
 # Data: english/*.yml from github.com/gunthercox/chatterbot-corpus (BSD-3)
 import sys, glob, re, time, json, os, collections, numpy as np, jax, jax.numpy as jnp, yaml
-tok = lambda s: re.findall(r"[a-z0-9']+|[.,!?]", s.lower())
+tok = lambda s: re.findall(r"[a-z0-9']+|[.,!?]|[\U0001F300-\U0001FAFF\u2600-\u27BF]", s.lower())
 pairs = []
 for f in sorted(glob.glob(sys.argv[1] + "/*.yml")):
     for c in yaml.safe_load(open(f))["conversations"]:
@@ -10,15 +10,33 @@ pairs *= 3  # keep small talk prominent
 for d in json.load(open(sys.argv[1] + "/Topical-Chat-master/conversations/train.json")).values():
     turns = [tok(c["message"]) for c in d["content"]]
     pairs += [(a, b) for a, b in zip(turns, turns[1:]) if 1 < len(a) <= 16 and 1 < len(b) <= 16][:2]
-pairs = pairs[:14000]
+pairs = pairs[:11000]
+FACE = {"hello": "👋", "hi": "👋", "love": "❤", "good": "😊", "great": "🎉", "thank": "🙏", "music": "🎵", "food": "🍔", "sorry": "😔", "joke": "😂", "yes": "👍", "book": "📚", "computer": "💻", "game": "🎮"}
+NEW = """can you code?|yes, i can show simple programs and run javascript.
+can you do math?|yes, send me a calculation.
+can you draw?|yes, my friend zimages can make pictures.
+i am sad|i am sorry to hear that. do you want to talk about it?
+i am happy|that is wonderful news!
+i am tired|please take a short rest.
+i am bored|we can chat, solve math, or draw a picture.
+good night|good night, sleep well.
+good morning|good morning, have a nice day!
+see you later|see you, take care!
+what are you doing?|i am chatting with you.
+do you speak english?|yes, i speak english.
+😊|you look happy today.
+😢|oh no, what happened?
+❤|sending love back to you."""
+pairs += [(tok(q), tok(a)) for q, a in (line.split("|") for line in NEW.split("\n"))] * 25
 for e in json.load(open(sys.argv[1] + "/package/emoji.json")):
     kind, x = e.get("subcategory", ""), (e["name"] or "").lower()
     group = "animal" if kind.startswith("animal") else "plant" if kind.startswith("plant") else "food" if kind.startswith("food") else None
     if group and " " not in x and x:
         for q, a in ((f"what is a {x}?", f"a {x} is a kind of {group}."), (f"do you like the {x}?", f"yes, i like the {x}."), (f"tell me about the {x}.", f"the {x} is a {group} that many people know.")):
             pairs.append((tok(q), tok(a)))
+pairs = [(a, b + [next((f for w, f in FACE.items() if w in a or w in b), "🙂")]) for a, b in pairs]
 count = collections.Counter(w for a, b in pairs for w in a + b)
-vocab = ["<pad>", "<u>", "<bot>", "<end>", "<unk>"] + [w for w, _ in count.most_common(7000)]
+vocab = ["<pad>", "<u>", "<bot>", "<end>", "<unk>"] + [w for w, _ in count.most_common(7600)]
 ix = {w: i for i, w in enumerate(vocab)}
 L, D, H, NL, B = 40, 128, 4, 3, 16
 enc = lambda ws: [ix.get(w, 4) for w in ws]
@@ -55,14 +73,26 @@ def step(P, m, v, t, x):
     P = jax.tree.map(lambda p, m, v: p - 1.5e-3 * (m / (1 - .9**t)) / (jnp.sqrt(v / (1 - .99**t)) + 1e-8), P, m, v)
     return P, m, v, l
 m = jax.tree.map(jnp.zeros_like, P); v = jax.tree.map(jnp.zeros_like, P); t = 0
-if os.path.exists("gpt.ckpt.npz"):
-    z = np.load("gpt.ckpt.npz"); t = int(z["t"])
+fresh = not os.path.exists("v6.ckpt.npz")
+if fresh:  # warm start from the previous release, matching words by name
+    old = json.load(open("gpt.json")); w = np.fromfile("gpt.bin", np.float32); off = 0
+    where = {x: i for i, x in enumerate(old["vocab"])}
+    for k, shape in old["shapes"]:
+        a = w[off:off + int(np.prod(shape))].reshape(shape); off += a.size
+        if k == "E":
+            E = np.array(P["E"])
+            for i, x in enumerate(vocab):
+                if x in where: E[i] = a[where[x]]
+            a = E
+        P[k] = jnp.array(a)
+if not fresh:
+    z = np.load("v6.ckpt.npz"); t = int(z["t"])
     P, m, v = ({k: jnp.array(z[p + k]) for k in P} for p in "Pmv")
 t0 = time.time()
 while time.time() - t0 < 250:
     t += 1
     P, m, v, l = step(P, m, v, t, data[r.integers(0, len(data), B) if t % 7 else (np.arange(B) + t) % len(data)])
-np.savez("gpt.ckpt.npz", t=t, **{p + k: np.array(d[k]) for p, d in (("P", P), ("m", m), ("v", v)) for k in d})
+np.savez("v6.ckpt.npz", t=t, **{p + k: np.array(d[k]) for p, d in (("P", P), ("m", m), ("v", v)) for k in d})
 keys = list(P)
 np.concatenate([np.asarray(P[k], np.float32).ravel() for k in keys]).tofile("gpt.bin")
 json.dump({"vocab": vocab, "L": L, "D": D, "H": H, "NL": NL, "shapes": [[k, list(P[k].shape)] for k in keys]}, open("gpt.json", "w"), separators=(",", ":"))

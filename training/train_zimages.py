@@ -1,19 +1,19 @@
-# Trains ZImagea from random weights. Usage: python training/train_zimagea.py <dir with npm package emoji-datasource-google>
+# Trains ZImages from random weights. Usage: python training/train_zimages.py <dir with npm package emoji-datasource-google>
 # Pictures: Noto Emoji (Apache 2.0)
-import sys, json, time, numpy as np, jax, jax.numpy as jnp
+import sys, json, time, os, numpy as np, jax, jax.numpy as jnp
 from PIL import Image
 root = sys.argv[1] + "/package"
 names, pics = [], []
 for e in json.load(open(root + "/emoji.json")):
     title = (e["name"] or e["short_name"]).lower().replace("_", " ")
-    if not (e["category"] in ("Animals & Nature", "Food & Drink", "Travel & Places") or title.endswith("heart")) or not e["has_img_google"]: continue
+    if not (e["category"] in ("Animals & Nature", "Food & Drink", "Travel & Places", "Objects", "Activities", "Smileys & Emotion") or title.endswith("heart")) or not e["has_img_google"]: continue
     im = Image.open(f"{root}/img/google/64/{e['image']}").convert("RGBA").resize((64, 64))
     bg = Image.new("RGBA", im.size, "white"); bg.alpha_composite(im)
     pics.append(np.asarray(bg.convert("RGB"), np.float32).ravel() / 255)
     names.append(list(dict.fromkeys([s.replace("_", " ") for s in e["short_names"]] + [title])))
 Y = jnp.array(np.stack(pics)); n = len(names); r = np.random.default_rng(0)
 N = lambda a, b, s: jnp.array(r.normal(0, s, (a, b)), jnp.float32)
-P = [N(n, 128, 1), N(128, 384, .12), jnp.zeros(384), N(384, 384, .07), jnp.zeros(384), N(384, 12288, .03), jnp.zeros(12288)]
+P = [N(n, 128, 1), N(128, 640, .09), jnp.zeros(640), N(640, 640, .055), jnp.zeros(640), N(640, 12288, .025), jnp.zeros(12288)]
 def net(P, ids):
     h = jax.nn.relu(P[0][ids] @ P[1] + P[2]); h = jax.nn.relu(h @ P[3] + P[4])
     return jax.nn.sigmoid(h @ P[5] + P[6])
@@ -24,18 +24,22 @@ def step(P, m, v, t, ids, lr):
     return [p - lr * (a / (1 - .9**t)) / (jnp.sqrt(b / (1 - .99**t)) + 1e-8) for p, a, b in zip(P, m, v)], m, v, l
 m = [0*p for p in P]; v = [0*p for p in P]
 t0, t = time.time(), 0
+if os.path.exists("zimages.ckpt.npz"):
+    z = np.load("zimages.ckpt.npz"); t = int(z["t"])
+    P, m, v = ([jnp.array(z[f"{k}{i}"]) for i in range(7)] for k in "Pmv")
 order = r.permutation(n)
-while time.time() - t0 < 240:
-    if (t * 64) % n < 64: order = r.permutation(n)
+while time.time() - t0 < 220:
+    if (t * 64) % n < 64 or len(order) != n: order = r.permutation(n)
     ids = order[np.arange(t*64, t*64 + 64) % n]; t += 1
-    P, m, v, l = step(P, m, v, t, ids, 3e-3 * max(.15, 1 - (time.time() - t0) / 240))
+    P, m, v, l = step(P, m, v, t, ids, 2.5e-3 * max(.2, 1 - t / 7000))
+np.savez("zimages.ckpt.npz", t=t, **{f"{k}{i}": np.asarray(a[i]) for k, a in zip("Pmv", (P, m, v)) for i in range(7)})
 err = float(np.mean([np.mean((np.asarray(net(P, np.arange(i, min(i+64, n)))) - np.asarray(Y[i:i+64]))**2) for i in range(0, n, 64)]))
 shapes, blobs = [], []
 for p in P:
     a = np.asarray(p); s = float(np.abs(a).max() / 32767) or 1
     shapes.append([list(a.shape), s]); blobs.append(np.round(a / s).astype(np.int16).ravel())
-np.concatenate(blobs).tofile("zimagea.bin")
-json.dump({"names": names, "shapes": shapes}, open("zimagea.json", "w"), separators=(",", ":"))
+np.concatenate(blobs).tofile("zimages.bin")
+json.dump({"names": names, "shapes": shapes}, open("zimages.json", "w"), separators=(",", ":"))
 print("pictures", n, "steps", t, "PSNR", round(-10*np.log10(err), 1))
 pick = [next(i for i, k in enumerate(names) if w in k) for w in ("dog", "cat", "tiger", "rose", "palm tree", "apple", "car", "house")]
 Image.fromarray((np.asarray(net(P, np.array(pick))).reshape(8, 64, 64, 3).transpose(1, 0, 2, 3).reshape(64, 512, 3) * 255).astype(np.uint8)).resize((1024, 128)).save("/tmp/z.png")

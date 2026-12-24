@@ -3,7 +3,7 @@ import numpy as np, json, re, time, sys, os
 D, H = 1024, 64
 INTENTS = r"""hello;hi;hey;good morning|Hello! I'm ZoxyAssitent. Ask me a basic programming question.
 who are you;your name|I'm Zoxy Assistent. My built-in model is ZoxyAssitent, a very small one trained from scratch.
-what can you do;help me|I answer basic programming questions and draw simple shapes, like: draw a red heart. For writing code and analyzing files, load a Light or Strong model.
+what can you do;help me|I answer basic programming questions and draw simple shapes, like: draw a red heart. I also calculate, run JavaScript and search Wikipedia.
 thanks;thank you|You're welcome!
 a variable|A variable is a name for a value.\n```python\nage = 20\n```
 a function|A function is reusable code that takes input and returns output.\n```python\ndef add(a, b):\n    return a + b\n```
@@ -21,7 +21,7 @@ html|HTML defines page structure.\n```html\n<h1>Title</h1>\n<p>Text</p>\n```
 css;flexbox|CSS styles pages. Center with flexbox:\n```css\n.box { display: flex; justify-content: center; align-items: center; }\n```
 an api;rest api|An API lets programs talk. REST uses HTTP methods like GET, POST, PUT and DELETE.
 json|JSON is a text data format.\n```json\n{"name": "Zoxy", "version": 2}\n```
-debugging;fix a bug;my code has an error|Read the error, find the line, reproduce it, then change one thing at a time. A Light or Strong model can inspect your code.
+debugging;fix a bug;my code has an error|Read the error, find the line, reproduce it, then change one thing at a time.
 exception;error handling;try catch|```python\ntry:\n    x = int("a")\nexcept ValueError as e:\n    print(e)\n```
 a pointer|A pointer stores a memory address.\n```c\nint x = 5; int *p = &x;\n```
 big o notation|Big O describes how cost grows with input: O(1), O(log n), O(n), O(n²).

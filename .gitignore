@@ -1,2 +1,1 @@
-gpt.ckpt.npz
-img.ckpt.npz
+*.ckpt.npz

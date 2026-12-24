@@ -1,20 +1,12 @@
 import { answer } from "./zoxy.js";
-import { isImageRequest, loadZImagea, findPictures, paint } from "./images.js";
 import { loadGPT, chat as talk } from "./gpt.js";
-import { readFile, download, LIMIT } from "./files.js";
-
-const SYSTEM = `You are Zoxy Assistent, an expert programming assistant running on the open-source Qwen2.5-Coder model.
-Always reply in English, even if the user writes in another language.
-Help with any programming language. Give correct, complete, runnable code in fenced code blocks.
-If you are unsure or the request is ambiguous, say so. Never invent libraries or APIs.
-When asked to create a file, put its full content in a code block whose first line is \`\`\`file:name.ext (use CSV content for .xlsx, plain text for .docx and .pdf).`;
-const PLAN = `Before answering, think it through. Write a short numbered plan: what is being asked, the approach, edge cases and likely mistakes. Do not write the final answer yet.`;
-const ANSWER = `Now check your plan for mistakes, fix them, and write the final answer in English.`;
+import { isImageRequest, loadZImages, findPictures, paint } from "./images.js";
+import { calculate, codeExample, runJS, searchWeb, searchImages } from "./tools.js";
+import { readFile, download } from "./files.js";
 
 const $ = (id) => document.getElementById(id);
 const chat = $("chat");
-let engine, zoxy, gpt, zimagea, mode, attached, busy = false, stopped = false, history = [];
-const EXT = { python: "py", javascript: "js", typescript: "ts", rust: "rs", kotlin: "kt", markdown: "md", bash: "sh", "c++": "cpp", "c#": "cs" };
+let zoxy, gpt, zimages, mode, attached, busy = false;
 
 function el(tag, cls, text = "") {
   const e = document.createElement(tag);
@@ -22,74 +14,65 @@ function el(tag, cls, text = "") {
   e.textContent = text;
   return e;
 }
+function button(label, onclick) {
+  const b = el("button", "", label);
+  b.type = "button";
+  b.onclick = onclick;
+  return b;
+}
+function link(label, url) {
+  const a = el("a", "link", label);
+  a.href = url;
+  if (!window.ZoxyAndroid) a.target = "_blank";
+  return a;
+}
+const google = (q) => link("Search on Google", `https://www.google.com/search?q=${encodeURIComponent(q)}`);
 
-// textContent only: model output is never parsed as HTML
-function saver(name, text) {
-  const row = el("div", "save"), input = el("input", ""), btn = el("button", "", "Download");
+function saver(name, content) {
+  const row = el("div", "save"), input = el("input", "");
   input.value = name;
   input.setAttribute("aria-label", "File name");
-  btn.type = "button";
-  btn.onclick = () => download(input.value, text).catch((e) => ($("status").textContent = `Download failed: ${e.message}`));
-  row.append(input, btn);
+  row.append(input, button("Download", () => download(input.value, content).catch((e) => ($("status").textContent = `Download failed: ${e.message}`))));
   return row;
 }
 
+// textContent only: model and web text is never parsed as HTML
 function render(box, text) {
   box.replaceChildren();
   text.split("```").forEach((part, i) => {
     if (i % 2 === 0) return box.append(el("div", "text", part.trim()));
-    const info = part.split("\n")[0].trim();
-    const code = part.replace(/^[^\n]*\n/, "");
-    const name = info.startsWith("file:") ? info.slice(5).trim() : `zoxy.${EXT[info] || info || "txt"}`;
-    box.append(el("pre", "", code), saver(name, code));
+    const lang = part.split("\n")[0].trim(), code = part.replace(/^[^\n]*\n/, "");
+    const ext = { python: "py", javascript: "js" }[lang] ?? (lang || "txt");
+    box.append(el("pre", "", code), saver(`zoxy.${ext}`, code));
+    if (lang === "javascript") {
+      const out = el("pre", "");
+      out.hidden = true;
+      box.append(button("Run", async () => { out.hidden = false; out.textContent = await runJS(code); }), out);
+    }
   });
 }
 
-async function generate(messages, max_tokens, onText) {
-  const stream = await engine.chat.completions.create({ messages, max_tokens, temperature: 0.2, stream: true });
-  let out = "";
-  for await (const chunk of stream) {
-    out += chunk.choices[0]?.delta?.content ?? "";
-    onText(out);
-    chat.scrollTop = chat.scrollHeight;
-  }
-  return out;
-}
-
-async function loadZoxy() {
-  if (zoxy) return;
-  const res = await fetch("./zoxyassitent.json");
-  if (!res.ok) throw new Error("zoxyassitent.json is missing");
-  zoxy = await res.json();
+async function loadImages() {
+  zimages ??= await loadZImages();
 }
 
 $("load").onclick = async () => {
   const choice = $("model").value, bar = $("progress");
   const progress = (value, text) => { bar.value = value; $("status").textContent = `${Math.round(value * 100)}% ${text}`; };
-  $("load").disabled = $("model").disabled = true;
-  $("send").disabled = true;
+  $("load").disabled = $("model").disabled = $("send").disabled = true;
   bar.hidden = false;
   try {
-    progress(0, "Starting");
-    if (choice === "zimagea") {
-      zimagea ??= await loadZImagea();
-    } else if (choice === "zoxy") {
-      await loadZoxy();
-      progress(0.3, "Loading chat model");
+    progress(0.1, "Loading");
+    if (choice === "zimages") await loadImages();
+    else {
+      zoxy ??= await (await fetch("./zoxyassitent.json")).json();
+      progress(0.5, "Loading chat model");
       gpt ??= await loadGPT();
-    } else {
-      const adapter = await navigator.gpu?.requestAdapter();
-      if (!adapter) throw new Error("This device has no WebGPU support. Use Tiny");
-      const webllm = await import("https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.89/+esm");
-      engine ??= new webllm.MLCEngine();
-      engine.setInitProgressCallback((p) => progress(p.progress, p.text));
-      await engine.reload(`${choice}-${adapter.features.has("shader-f16") ? "q4f16_1" : "q4f32_1"}-MLC`);
     }
     mode = choice;
-    progress(1, "Model ready. It runs on your device.");
+    progress(1, "Model ready.");
     $("send").disabled = false;
   } catch (err) {
-    mode = null;
     $("status").textContent = `Could not load the model: ${err.message}.`;
   }
   bar.hidden = true;
@@ -105,77 +88,86 @@ $("file").onchange = async () => {
   label.textContent = `Reading ${file.name}`;
   attached = null;
   try {
-    const text = await readFile(file);
-    attached = { name: file.name, size: file.size, text: text.slice(0, LIMIT) };
-    label.textContent = file.name + (text.length > LIMIT ? ` (only the first ${LIMIT} characters are read)` : "");
+    attached = { name: file.name, size: file.size, text: await readFile(file) };
+    label.textContent = file.name;
   } catch (err) {
     label.textContent = `Could not read ${file.name}: ${err.message}`;
   }
 };
 $("detach").onclick = () => { attached = null; $("chip").hidden = true; };
 
+async function pictures(question, body) {
+  await loadImages();
+  const { ids, missed, scene } = findPictures(zimages, question);
+  const query = question.toLowerCase().replace(/\b(please|draw|paint|generate|create|make|show|me|an?|image|picture|drawing|photo|of|gambar\w*|buat\w*)\b/g, " ").trim();
+  if ((missed || !ids.length) && navigator.onLine) {
+    const found = await searchImages(query).catch(() => []);
+    if (found.length) {
+      body.replaceChildren(el("div", "text", "ZImages cannot draw that, so these are existing pictures from Wikimedia Commons. Check each license."));
+      for (const f of found) {
+        const img = el("img", "");
+        img.src = f.src;
+        img.alt = f.title;
+        const save = button("Download", async () => download(f.title, await (await fetch(f.src)).blob()));
+        body.append(img, link("Source and license", f.page), save);
+      }
+      return;
+    }
+  }
+  if (!ids.length) return body.replaceChildren(el("div", "text", "ZImages cannot draw that offline. Try: a cat and a tree at night."), google(query));
+  const canvas = paint(zimages, ids, scene);
+  const png = await new Promise((done) => canvas.toBlob(done, "image/png"));
+  body.replaceChildren(el("div", "text", missed ? "Made by ZImages (some things are missing)" : "Made by ZImages"), canvas, saver("zimages.png", png));
+}
+
+async function reply(question, body) {
+  const show = (text) => render(body, text);
+  const web = async (q) => {
+    const found = await searchWeb(q);
+    show(found.text);
+    if (found.url) body.append(link("Open source", found.url));
+    body.append(google(q));
+  };
+  const run = question.match(/^run[:\s]+([\s\S]+)/i);
+  if (run) return show("```text\n" + (await runJS(run[1])) + "\n```");
+  if (mode === "zimages" || isImageRequest(question)) return pictures(question, body);
+  const search = question.match(/^(?:search(?: for)?|google|cari|who is|who was)\s+(.+)/i);
+  if (search) return web(search[1]);
+  const result = calculate(question) ?? codeExample(question);
+  if (result) return show(result);
+  if (attached) return show(`${attached.name}: ${attached.size} bytes, ${attached.text.split("\n").length} lines. I can report this, but I cannot analyze the content.`);
+  const known = answer(zoxy, question);
+  if (known) return show(known);
+  if (/\b(write|make|create|build)\b.*\b(code|program|app|script|website|game|function)\b/i.test(question)) {
+    show("I cannot write that from scratch. I have examples for factorial, fibonacci, prime, reverse and to-do.");
+    return body.append(google(question));
+  }
+  const what = question.match(/^what (?:is|are) (?:an? |the )?(.+?)\??$/i);
+  if (what && !/\b(your|you|my)\b/i.test(question) && navigator.onLine) return web(what[1]);
+  show(await talk(gpt, question, (t) => (body.textContent = t)));
+}
+
 $("form").onsubmit = async (e) => {
   e.preventDefault();
   const question = $("input").value.trim();
   if (!question || busy || $("send").disabled) return;
-  busy = true; stopped = false;
+  busy = true;
   $("input").value = "";
   chat.querySelector(".empty")?.remove();
-  chat.append(el("div", "msg user", question));
-  const reply = el("div", "msg");
-  const think = el("details", "");
-  const body = el("div", "", "");
-  const notes = el("div", "", "");
-  think.append(el("summary", "", "Thinking"), notes);
-  think.open = true;
-  reply.append(think, body);
-  chat.append(reply);
-  $("send").disabled = $("load").disabled = $("clear").disabled = true;
-  $("stop").hidden = false;
-
-  const system = SYSTEM;
-  const prompt = attached ? `File "${attached.name}":\n${attached.text}\n\nRequest: ${question}` : question;
-  const base = [{ role: "system", content: system }, ...history.slice(-2)];
+  const box = el("div", "msg"), body = el("div", "", "Working");
+  box.append(body);
+  chat.append(el("div", "msg user", question), box);
+  $("send").disabled = $("load").disabled = true;
   try {
-    let result;
-    const art = mode === "zimagea" || isImageRequest(question);
-    if (art) zimagea ??= await loadZImagea();
-    const ids = art ? findPictures(zimagea, question) : [];
-    if (ids.length) {
-      think.remove();
-      const canvas = paint(zimagea, ids);
-      const png = await new Promise((done) => canvas.toBlob(done, "image/png"));
-      body.replaceChildren(el("div", "text", "Made by ZImagea"), canvas, saver(`${ids.map((i) => zimagea.names[i][0]).join("-")}.png`, png));
-    } else if (mode === "zoxy") {
-      think.remove();
-      result = art
-        ? "ZImagea does not know that one. Try: dog, cat, tiger, rose, palm tree, apple, car, house."
-        : attached
-        ? `${attached.name}: ${attached.size} bytes, ${attached.text.split("\n").length} lines read. ZoxyAssitent cannot analyze content. Load Light or Strong.`
-        : answer(zoxy, question) ?? (await talk(gpt, question, (t) => (body.textContent = t)));
-    } else {
-      const ask = { role: "user", content: `${prompt}\n\n${PLAN}` };
-      const plan = await generate([...base, ask], 300, (t) => (notes.textContent = t));
-      think.open = false;
-      if (!stopped) result = await generate([...base, ask, { role: "assistant", content: plan }, { role: "user", content: ANSWER }], 1300, (t) => (body.textContent = t));
-    }
-    if (result) {
-      render(body, result);
-      reply.append(saver("zoxy-reply.md", result));
-      history.push({ role: "user", content: question.slice(0, 1000) }, { role: "assistant", content: result.slice(0, 1000) });
-    }
+    await reply(question, body);
   } catch (err) {
-    body.textContent = `Something went wrong: ${err.message}. Press New chat or shorten your message.`;
+    body.textContent = `Something went wrong: ${err.message}`;
   }
   busy = false;
-  $("send").disabled = $("load").disabled = $("clear").disabled = false;
-  $("stop").hidden = true;
+  $("send").disabled = $("load").disabled = false;
+  chat.scrollTop = chat.scrollHeight;
 };
+$("input").onkeydown = (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) $("form").requestSubmit(); };
+$("clear").onclick = () => chat.replaceChildren(el("p", "empty", "New chat started."));
 
-$("input").onkeydown = (e) => {
-  if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) $("form").requestSubmit();
-};
-$("stop").onclick = () => { stopped = true; engine?.interruptGenerate(); };
-$("clear").onclick = () => { history = []; chat.replaceChildren(el("p", "empty", "New chat started. What are we building?")); };
-
-$("load").click(); // ZoxyAssitent is small, so load it right away
+$("load").click();

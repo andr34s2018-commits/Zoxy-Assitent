@@ -11,10 +11,8 @@
 <section class="bar">
   <select id="model" aria-label="Model">
     <option value="zoxy">ZoxyAssitent: chat model</option>
-    <option value="zimagea">ZImagea: image generator</option>
-    <option value="Qwen2.5-Coder-1.5B-Instruct">Light: about 1 GB</option>
-    <option value="Qwen2.5-Coder-7B-Instruct">Strong: about 5 GB</option>
-  </select>
+    <option value="zimages">ZImages: image generator</option>
+    </select>
   <button id="load">Load model</button>
   <progress id="progress" max="1" value="0" hidden></progress>
   <p id="status" role="status">Choose a model and load it.</p>
@@ -25,8 +23,7 @@
   <label class="attach" aria-label="Attach file">+<input id="file" type="file" hidden></label>
   <textarea id="input" rows="2" placeholder="Message Zoxy"></textarea>
   <button id="send" disabled>Send</button>
-  <button id="stop" type="button" hidden>Stop</button>
-</form>
+  </form>
 <script type="module" src="app.js"></script>
 </body>
 </html>

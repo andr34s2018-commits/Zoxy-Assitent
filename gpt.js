@@ -47,7 +47,7 @@ function logits({ P, D, H, NL, vocab }, ids) {
 }
 export async function chat(model, text, onText = () => {}) {
   const { vocab, L } = model;
-  const words = text.toLowerCase().match(/[a-z0-9']+|[.,!?]/g) ?? [];
+  const words = text.toLowerCase().match(/[a-z0-9']+|[.,!?]|\p{Extended_Pictographic}/gu) ?? [];
   const ids = [1, ...words.slice(0, 18).map((w) => Math.max(vocab.indexOf(w), 0) || 4), 2];
   const reply = [];
   let out = "";

@@ -24,3 +24,5 @@ pre{background:#100c24;color:#eeeaff;padding:12px;border-radius:10px;overflow-x:
 textarea{flex:1;resize:none}
 .teach{width:100%;margin:6px 0}
 canvas{max-width:100%;border-radius:12px;display:block;margin-bottom:6px}
+img{max-width:100%;border-radius:12px;display:block}
+.link{display:inline-block;color:var(--accent);margin:4px 12px 4px 0}
