@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zoxy Assistent</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700&family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Zoxy Assistent</h1>
+  <select id="model" aria-label="Model">
+    <option value="Qwen2.5-Coder-1.5B-Instruct">Light (1.5B, about 1 GB)</option>
+    <option value="Qwen2.5-Coder-7B-Instruct">Strong (7B, about 5 GB)</option>
+  </select>
+  <button id="load">Load model</button>
+  <button id="clear">New chat</button>
+</header>
+<p id="status" role="status">Choose a model, then press Load model. The first download takes a while.</p>
+<main id="chat">
+  <p class="empty">Ask me to write, explain or debug code. I plan first, then answer.</p>
+</main>
+<form id="form">
+  <textarea id="input" rows="3" placeholder="Paste code or ask a question"></textarea>
+  <button id="send" disabled>Send</button>
+  <button id="stop" type="button" hidden>Stop</button>
+</form>
+<script type="module" src="app.js"></script>
+</body>
+</html>
