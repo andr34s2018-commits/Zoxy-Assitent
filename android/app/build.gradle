@@ -1,0 +1,13 @@
+plugins { id "com.android.application" version "8.7.3" }
+android {
+    namespace "com.zoxy.assistent"
+    compileSdk 35
+    defaultConfig {
+        applicationId "com.zoxy.assistent"
+        minSdk 31
+        targetSdk 34
+        versionCode 1
+        versionName "1.0"
+    }
+}
+dependencies { implementation "androidx.webkit:webkit:1.12.1" }

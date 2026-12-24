@@ -14,3 +14,6 @@ Every push to `main` deploys to GitHub Pages (Settings → Pages → Source: Git
 
 ## Limits
 Needs a recent Chrome or Edge with WebGPU. Small models can make mistakes, so test the code.
+
+## Android
+Each push builds `app-debug.apk` and attaches it to a GitHub Release (Android 12+).
