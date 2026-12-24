@@ -1,5 +1,5 @@
 # Trains ZoxyAssitent from scratch (random weights, numpy only, no pretrained model)
-import numpy as np, json, re, time
+import numpy as np, json, re, time, sys, os
 D, H = 1024, 64
 INTENTS = r"""hello;hi;hey;good morning|Hello! I'm ZoxyAssitent. Ask me a basic programming question.
 who are you;your name|I'm Zoxy Assistent. My built-in model is ZoxyAssitent, a very small one trained from scratch.
@@ -70,8 +70,8 @@ def feats(s):
         x[h % D] += w
     return x / (np.linalg.norm(x) or 1)
 
-T = ["{}", "what is {}", "explain {}", "how do i use {}", "show me {}", "can you tell me about {}", "{} example", "please {}"]
-HELD = ["what does {} mean", "i want to learn {}"]  # never trained on, used to test
+T = ["{}", "what is {}", "explain {}", "how do i use {}", "show me {}", "can you tell me about {}", "{} example", "please {}", "what does {} mean", "i want to learn {}", "how to write {}"]
+HELD = ["teach me {}", "give me info on {}"]  # never trained on, used to test
 X, Y, TX, TY, A = [], [], [], [], []
 for n, line in enumerate(INTENTS.split("\n")):
     keys, ans = line.split("|", 1)
@@ -80,7 +80,12 @@ for n, line in enumerate(INTENTS.split("\n")):
         for t in T: X.append(feats(t.format(k))); Y.append(n)
         for t in HELD: TX.append(feats(t.format(k))); TY.append(n)
 A.append("")
-for o in OFF * 6: X.append(feats(o)); Y.append(len(A) - 1)
+if len(sys.argv) > 1:  # everyday chat goes to the GPT, so teach the classifier to pass it on
+    import glob, yaml
+    talk = [str(c[0]) for f in sorted(glob.glob(sys.argv[1] + "/*.yml")) for c in yaml.safe_load(open(f))["conversations"]]
+    known = {x.tobytes() for x in X}
+    OFF = OFF + [t for t in talk[::2] if feats(t).tobytes() not in known]
+for o in OFF: X.append(feats(o)); Y.append(len(A) - 1)
 r = np.random.default_rng(1)
 W1, b1 = r.normal(0, .1, (D, H)), np.zeros(H)
 W2, b2 = r.normal(0, .1, (H, len(A))), np.zeros(len(A))
@@ -95,4 +100,5 @@ for step, i in enumerate(r.integers(0, len(X), STEPS).tolist()):
     W1[idx] -= lr * v[:, None] * dh; b1 -= lr * dh
 acc = lambda X, Y: ((np.maximum(np.array(X) @ W1 + b1, 0) @ W2 + b2).argmax(1) == Y).mean()
 print(f"steps {STEPS} seconds {time.time()-t0:.0f} answers {len(A)-1} train {acc(X, Y):.3f} unseen phrasing {acc(TX, TY):.3f}")
-json.dump({"D": D, "A": A, "W": [np.round(p, 4).tolist() for p in (W1, b1, W2, b2)]}, open("zoxyassitent.json", "w"), separators=(",", ":"))
+old = json.load(open("zoxyassitent.json")) if os.path.exists("zoxyassitent.json") else {}
+json.dump(old | {"D": D, "A": A, "W": [np.round(p, 4).tolist() for p in (W1, b1, W2, b2)]}, open("zoxyassitent.json", "w"), separators=(",", ":"))

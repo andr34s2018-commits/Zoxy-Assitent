@@ -1,0 +1,58 @@
+# Small word-level GPT trained from random weights. Run repeatedly: it resumes from gpt.ckpt.npz
+# Data: english/*.yml from github.com/gunthercox/chatterbot-corpus (BSD-3)
+import sys, glob, re, time, json, os, collections, numpy as np, jax, jax.numpy as jnp, yaml
+tok = lambda s: re.findall(r"[a-z0-9']+|[.,!?]", s.lower())
+pairs = []
+for f in sorted(glob.glob(sys.argv[1] + "/*.yml")):
+    for c in yaml.safe_load(open(f))["conversations"]:
+        pairs += [(tok(str(a)), tok(str(b))) for a, b in zip(c, c[1:])]
+count = collections.Counter(w for a, b in pairs for w in a + b)
+vocab = ["<pad>", "<u>", "<bot>", "<end>", "<unk>"] + [w for w, _ in count.most_common(4000)]
+ix = {w: i for i, w in enumerate(vocab)}
+L, D, H, NL, B = 40, 128, 4, 3, 16
+enc = lambda ws: [ix.get(w, 4) for w in ws]
+data = np.zeros((len(pairs), L + 1), np.int32)
+for n, (a, b) in enumerate(pairs):
+    s = ([1] + enc(a)[:18] + [2] + enc(b) + [3])[:L + 1]
+    data[n, :len(s)] = s
+r = np.random.default_rng(0)
+N = lambda *s: jnp.array(r.normal(0, .02, s), jnp.float32)
+P = {"E": N(len(vocab), D), "P": N(L, D), "g": jnp.ones(D), "b": jnp.zeros(D)}
+for l in range(NL):
+    P |= {f"qkv{l}": N(D, 3*D), f"o{l}": N(D, D), f"w{l}": N(D, 4*D), f"c{l}": jnp.zeros(4*D), f"v{l}": N(4*D, D), f"d{l}": jnp.zeros(D),
+          f"g{l}": jnp.ones(D), f"b{l}": jnp.zeros(D), f"h{l}": jnp.ones(D), f"e{l}": jnp.zeros(D)}
+def ln(x, g, b): return (x - x.mean(-1, keepdims=True)) / jnp.sqrt(x.var(-1, keepdims=True) + 1e-5) * g + b
+def loss(P, x):
+    inp, y = x[:, :-1], x[:, 1:]
+    h = P["E"][inp] + P["P"]
+    mask = jnp.tril(jnp.ones((L, L), bool))
+    for l in range(NL):
+        q, k, v = jnp.split(ln(h, P[f"g{l}"], P[f"b{l}"]) @ P[f"qkv{l}"], 3, -1)
+        q, k, v = (a.reshape(len(x), L, H, D//H).transpose(0, 2, 1, 3) for a in (q, k, v))
+        att = jax.nn.softmax(jnp.where(mask, q @ k.transpose(0, 1, 3, 2) / (D//H)**.5, -1e9))
+        h = h + (att @ v).transpose(0, 2, 1, 3).reshape(len(x), L, D) @ P[f"o{l}"]
+        m = jax.nn.relu(ln(h, P[f"h{l}"], P[f"e{l}"]) @ P[f"w{l}"] + P[f"c{l}"])
+        h = h + m @ P[f"v{l}"] + P[f"d{l}"]
+    lp = jax.nn.log_softmax(ln(h, P["g"], P["b"]) @ P["E"].T)
+    w = y > 0
+    return -(jnp.take_along_axis(lp, y[..., None], -1)[..., 0] * w).sum() / w.sum()
+@jax.jit
+def step(P, m, v, t, x):
+    l, g = jax.value_and_grad(loss)(P, x)
+    m = jax.tree.map(lambda m, g: .9*m + .1*g, m, g)
+    v = jax.tree.map(lambda v, g: .99*v + .01*g*g, v, g)
+    P = jax.tree.map(lambda p, m, v: p - 1.5e-3 * (m / (1 - .9**t)) / (jnp.sqrt(v / (1 - .99**t)) + 1e-8), P, m, v)
+    return P, m, v, l
+m = jax.tree.map(jnp.zeros_like, P); v = jax.tree.map(jnp.zeros_like, P); t = 0
+if os.path.exists("gpt.ckpt.npz"):
+    z = np.load("gpt.ckpt.npz"); t = int(z["t"])
+    P, m, v = ({k: jnp.array(z[p + k]) for k in P} for p in "Pmv")
+t0 = time.time()
+while time.time() - t0 < 250:
+    t += 1
+    P, m, v, l = step(P, m, v, t, data[r.integers(0, len(data), B) if t % 7 else (np.arange(B) + t) % len(data)])
+np.savez("gpt.ckpt.npz", t=t, **{p + k: np.array(d[k]) for p, d in (("P", P), ("m", m), ("v", v)) for k in d})
+keys = list(P)
+np.concatenate([np.asarray(P[k], np.float32).ravel() for k in keys]).tofile("gpt.bin")
+json.dump({"vocab": vocab, "L": L, "D": D, "H": H, "NL": NL, "shapes": [[k, list(P[k].shape)] for k in keys]}, open("gpt.json", "w"), separators=(",", ":"))
+print("steps", t, "tokens", t*B*L, "loss", round(float(l), 3), "pairs", len(pairs), "vocab", len(vocab))

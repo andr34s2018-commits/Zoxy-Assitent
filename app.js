@@ -1,4 +1,5 @@
 import { answer, drawRequest, paint } from "./zoxy.js";
+import { loadGPT, chat as talk } from "./gpt.js";
 import { readFile, download, LIMIT } from "./files.js";
 
 const SYSTEM = `You are Zoxy Assistent, an expert programming assistant running on the open-source Qwen2.5-Coder model.
@@ -11,7 +12,7 @@ const ANSWER = `Now check your plan for mistakes, fix them, and write the final 
 
 const $ = (id) => document.getElementById(id);
 const chat = $("chat");
-let engine, zoxy, mode, attached, busy = false, stopped = false, history = [];
+let engine, zoxy, gpt, mode, attached, busy = false, stopped = false, history = [];
 const EXT = { python: "py", javascript: "js", typescript: "ts", rust: "rs", kotlin: "kt", markdown: "md", bash: "sh", "c++": "cpp", "c#": "cs" };
 
 function el(tag, cls, text = "") {
@@ -71,6 +72,8 @@ $("load").onclick = async () => {
     progress(0, "Starting");
     if (choice === "zoxy") {
       await loadZoxy();
+      progress(0.3, "Loading chat model");
+      gpt ??= await loadGPT();
     } else {
       const adapter = await navigator.gpu?.requestAdapter();
       if (!adapter) throw new Error("This device has no WebGPU support. Use Tiny");
@@ -134,21 +137,21 @@ $("form").onsubmit = async (e) => {
     let result;
     const art = drawRequest(question);
     if (art) await loadZoxy();
-    const shape = art && zoxy.img.shapes.find((s) => art.words.includes(s) || art.words.includes(s + "s"));
-    if (shape) {
+    const shapes = art ? zoxy.img.shapes.filter((s) => art.words.includes(s) || art.words.includes(s + "s")).slice(0, 3) : [];
+    if (shapes.length) {
       think.remove();
       body.textContent = "Drawing";
       await new Promise((done) => setTimeout(done, 30));
-      const canvas = paint(zoxy, shape, art.color);
+      const canvas = paint(zoxy, shapes, art.color);
       const png = await new Promise((done) => canvas.toBlob(done, "image/png"));
-      body.replaceChildren(canvas, saver(`${shape}.png`, png));
+      body.replaceChildren(canvas, saver(`${shapes.join("-")}.png`, png));
     } else if (mode === "zoxy") {
       think.remove();
       result = art
         ? `ZoxyAssitent can draw: ${zoxy.img.shapes.join(", ")}. Try "draw a blue star".`
         : attached
         ? `${attached.name}: ${attached.size} bytes, ${attached.text.split("\n").length} lines read. ZoxyAssitent cannot analyze content. Load Light or Strong.`
-        : answer(zoxy, question);
+        : answer(zoxy, question) ?? (await talk(gpt, question, (t) => (body.textContent = t)));
     } else {
       const ask = { role: "user", content: `${prompt}\n\n${PLAN}` };
       const plan = await generate([...base, ask], 300, (t) => (notes.textContent = t));
@@ -173,3 +176,5 @@ $("input").onkeydown = (e) => {
 };
 $("stop").onclick = () => { stopped = true; engine?.interruptGenerate(); };
 $("clear").onclick = () => { history = []; chat.replaceChildren(el("p", "empty", "New chat started. What are we building?")); };
+
+$("load").click(); // ZoxyAssitent is small, so load it right away
