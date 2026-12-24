@@ -7,11 +7,11 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header><b class="logo">Z</b><h1>Zoxy Assistent</h1><button id="shell" class="ghost">Terminal</button><button id="clear" class="ghost">New chat</button></header>
+<header><b class="logo">Z</b><h1>Zoxy Assistent</h1><button id="calc" class="ghost">Calculator</button><button id="shell" class="ghost">Terminal</button><button id="clear" class="ghost">New chat</button></header>
 <section class="bar">
   <select id="model" aria-label="Model">
     <option value="zoxy">ZoxyAssitent: chat model</option>
-    <option value="zoxycode">Zoxy Code: coding, 105 MB download</option>
+    <option value="zoxycode">Zoxy Code: coding, 149 MB download</option>
     <option value="zimages">ZImages: image generator</option>
     </select>
   <button id="load">Load model</button>
@@ -26,6 +26,12 @@
   <button id="send" disabled>Send</button>
   <button id="stop" type="button" hidden>Stop</button>
   </form>
+<dialog id="calculator">
+  <div class="save"><h1>Calculator</h1><button id="calc-close" class="ghost">Close</button></div>
+  <input id="sum" aria-label="Calculation" placeholder="2x + 5 = 17">
+  <pre id="result" role="status"></pre>
+  <div id="keys"></div>
+</dialog>
 <dialog id="terminal">
   <div class="save"><select id="lang" aria-label="Language"></select><button id="run">Run</button><button id="halt">Stop</button><button id="close" class="ghost">Close</button></div>
   <textarea id="code" rows="9" spellcheck="false" aria-label="Code"></textarea>

@@ -1,5 +1,5 @@
 // ZImages: the image generator from training/train_zimages.py
-const ALIAS = { kucing: "cat", anjing: "dog", ikan: "fish", burung: "bird", gajah: "elephant", harimau: "tiger", singa: "lion", kuda: "horse", sapi: "cow", ayam: "chicken", kelinci: "rabbit", ular: "snake", monyet: "monkey", pohon: "tree", bunga: "flower", mawar: "rose", apel: "apple", pisang: "banana", jeruk: "tangerine", mobil: "car", rumah: "house", pesawat: "airplane", matahari: "sun", bulan: "moon", bintang: "star", hati: "heart", flower: "sunflower", merah: "red", biru: "blue", hijau: "green", kuning: "yellow" };
+const ALIAS = { human: "adult", person: "adult", orang: "adult", pria: "man", wanita: "woman", anak: "child", bayi: "baby", buah: "apple", fruit: "apple", guru: "teacher", petani: "farmer", kucing: "cat", anjing: "dog", ikan: "fish", burung: "bird", gajah: "elephant", harimau: "tiger", singa: "lion", kuda: "horse", sapi: "cow", ayam: "chicken", kelinci: "rabbit", ular: "snake", monyet: "monkey", pohon: "tree", bunga: "flower", mawar: "rose", apel: "apple", pisang: "banana", jeruk: "tangerine", mobil: "car", rumah: "house", pesawat: "airplane", matahari: "sun", bulan: "moon", bintang: "star", hati: "heart", flower: "sunflower", merah: "red", biru: "blue", hijau: "green", kuning: "yellow" };
 const FILLER = /\b(please|can|could|you|draw|paint|generate|create|make|show|me|a|an|the|some|image|picture|drawing|photo|of|tolong|gambar\w*|buat\w*|lukis\w*)\b/g;
 
 export const isImageRequest = (text) => {
@@ -32,7 +32,8 @@ export function findPictures({ names }, text) {
       let best = -1, low = Infinity;
       names.forEach((list, i) => list.forEach((n) => {
         const score = n === query || n === singular ? 0 : ` ${n} `.includes(` ${singular} `) ? n.length : Infinity;
-        if (score < low) [best, low] = [i, score];
+        // equal matches are two art styles: pick either
+        if (score < low || (score === low && score < Infinity && Math.random() < 0.5)) [best, low] = [i, score];
       }));
       if (best >= 0) return best;
     }
@@ -66,6 +67,19 @@ function cutBackground(d) {
   }
 }
 
+// A 3x3 median filter removes the speckles a small network leaves behind
+function smooth(d) {
+  const src = d.slice();
+  for (let y = 1; y < 63; y++) {
+    for (let x = 1; x < 63; x++) {
+      for (let c = 0; c < 3; c++) {
+        const near = [-65, -64, -63, -1, 0, 1, 63, 64, 65].map((o) => src[(y * 64 + x + o) * 4 + c]).sort((a, b) => a - b);
+        d[(y * 64 + x) * 4 + c] = near[4];
+      }
+    }
+  }
+}
+
 export function paint({ P: [E, W1, b1, W2, b2, W3, b3] }, ids, scene) {
   const canvas = document.createElement("canvas");
   canvas.width = 256 * Math.max(ids.length, scene ? 2 : 1);
@@ -86,6 +100,7 @@ export function paint({ P: [E, W1, b1, W2, b2, W3, b3] }, ids, scene) {
       const color = [0, 1, 2].map((c) => 255 / (1 + Math.exp(-rgb[p * 3 + c])));
       image.data.set([...color, 255], p * 4);
     }
+    smooth(image.data);
     if (scene) cutBackground(image.data);
     tile.getContext("2d").putImageData(image, 0, 0);
     ctx.drawImage(tile, n * 256 + (canvas.width - 256 * ids.length) / 2, 0, 256, 256);

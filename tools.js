@@ -43,9 +43,27 @@ function evaluate(source, x = 0) {
 
 const tidy = (n) => String(Number(n.toPrecision(12)));
 
-export function calculate(question) {
-  let s = question.toLowerCase().replace(/^(what is|what's|calculate|compute|solve|hitung|berapa)\s*/, "").replace(/[?=\s]+$/, "");
+// Turns an everyday sentence into an expression the calculator understands
+export function toExpression(question) {
+  let s = question.toLowerCase().replace(/(\d),(?=\d{3}\b)/g, "$1");
+  const n = "(-?\\d+(?:\\.\\d+)?)";
+  const list = (text) => text.match(/-?\d+(\.\d+)?/g) ?? [];
+  s = s.replace(/\b(average|mean) of ([\d\s.,and-]+)/, (_, __, t) => `(${list(t).join("+")})/${list(t).length}`)
+    .replace(/\bsum of ([\d\s.,and-]+)/, (_, t) => `(${list(t).join("+")})`)
+    .replace(new RegExp(`square root of ${n}`, "g"), "sqrt($1)")
+    .replace(new RegExp(`\\badd ${n} (and|to) ${n}`), "$1+$3")
+    .replace(new RegExp(`\\bmultiply ${n} (by|and) ${n}`), "$1*$3")
+    .replace(new RegExp(`\\bdivide ${n} by ${n}`), "$1/$2")
+    .replace(new RegExp(`\\bsubtract ${n} from ${n}`), "$2-$1")
+    .replace(/to the power of/g, "^")
+    .replace(/(\d)\s*x\s*(?=\d)/g, "$1*");
   for (const [from, to] of WORDS) s = s.replace(from, to);
+  const keep = [...Object.keys(FUNCS), "x", "e", "pi"];
+  return s.replace(/[a-z']+/g, (w) => (keep.includes(w) ? w : " ")).replace(/[?:,]|\.(?!\d)|[=\s]+$/g, " ").trim();
+}
+
+export function calculate(question) {
+  const s = toExpression(question);
   if (!/\d/.test(s) || !/[+\-*/^!=(]/.test(s)) return null;
   try {
     const sides = s.split("=");

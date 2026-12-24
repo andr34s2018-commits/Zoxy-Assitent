@@ -28,3 +28,6 @@ Adds **Zoxy Code**: [SmolLM2-135M-Instruct](https://huggingface.co/HuggingFaceTB
 
 ## v8
 Terminal: JavaScript and Python (Pyodide) run on the device; Rust, C, C++, Java, Go, PHP, Ruby and C# are sent to [wandbox.org](https://wandbox.org).
+
+## v9
+Zoxy Code is now [LFM2.5-230M](https://huggingface.co/LiquidAI/LFM2.5-230M-GGUF) (LFM Open License 1.0, 149 MB). ZoxyAssitent uses a calculator tool. ZImages learned 2054 emoji pictures in two styles: Noto (Apache 2.0) and [Twemoji](https://github.com/jdecked/twemoji) (CC-BY 4.0).

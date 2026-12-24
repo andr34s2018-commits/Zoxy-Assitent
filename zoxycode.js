@@ -1,5 +1,5 @@
-// Zoxy Code runs SmolLM2-135M-Instruct (Hugging Face, Apache 2.0); it was not trained by this project
-const MODEL = "https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF/resolve/main/SmolLM2-135M-Instruct-Q4_K_M.gguf";
+// Zoxy Code runs LFM2.5-230M (Liquid AI, LFM Open License 1.0); it was not trained by this project
+const MODEL = "https://huggingface.co/LiquidAI/LFM2.5-230M-GGUF/resolve/main/LFM2.5-230M-QAD-Q4_0.gguf";
 const SYSTEM = "You are Zoxy Code, a coding assistant. Reply in English with short, working code in a fenced code block.";
 const local = (path) => new URL("./vendor/" + path, location.href).href;
 

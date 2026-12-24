@@ -5,6 +5,8 @@ import { calculate, codeExample, searchWeb, searchImages } from "./tools.js";
 import { readFile, download } from "./files.js";
 import { loadZoxyCode, writeCode } from "./zoxycode.js";
 import { openTerminal } from "./terminal.js";
+import { openCalculator } from "./calculator.js";
+import { toExpression } from "./tools.js";
 
 const $ = (id) => document.getElementById(id);
 const chat = $("chat");
@@ -145,7 +147,12 @@ async function reply(question, body) {
   }
   const search = question.match(/^(?:search(?: for)?|google|cari|who is|who was)\s+(.+)/i);
   if (search) return web(search[1]);
-  const result = calculate(question) ?? codeExample(question);
+  const math = calculate(question);
+  if (math) {
+    show(`Calculator tool\n${math}`);
+    return body.append(button("Open in calculator", () => openCalculator(toExpression(question))));
+  }
+  const result = codeExample(question);
   if (result) return show(result);
   if (attached) return show(`${attached.name}: ${attached.size} bytes, ${attached.text.split("\n").length} lines. I can report this, but I cannot analyze the content.`);
   const known = answer(zoxy, question);
@@ -184,5 +191,6 @@ $("input").onkeydown = (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey
 $("clear").onclick = () => chat.replaceChildren(el("p", "empty", "New chat started."));
 
 $("stop").onclick = () => stopper?.abort();
+$("calc").onclick = () => openCalculator();
 $("shell").onclick = () => openTerminal();
 $("load").click();
