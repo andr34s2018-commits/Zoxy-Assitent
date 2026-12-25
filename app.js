@@ -239,15 +239,22 @@ const tabs = [...$("tabs").children];
 for (const tab of tabs) {
   tab.onclick = async () => {
     if (busy) return;
+    $("models").close();
     $("model").value = tab.dataset.model;
+    $("picker").textContent = `${tab.querySelector("b").textContent} ▾`;
+    $("picker").disabled = true;
     $("tabs").classList.add("busy");
     await $("load").onclick();
     $("tabs").classList.remove("busy");
     tabs.forEach((t) => t.classList.toggle("on", t.dataset.model === mode));
+    $("picker").disabled = false;
+    if (!mode) $("picker").textContent = "Choose a model ▾";
   };
 }
 restore();
 $("stop").onclick = () => (mode === "zoxymax" ? stopMax() : stopper?.abort());
 $("calc").onclick = () => openCalculator();
 $("shell").onclick = () => openTerminal();
+$("picker").onclick = () => { if (!busy) $("models").showModal(); };
+$("models-close").onclick = () => $("models").close();
 tabs[0].click();

@@ -15,12 +15,16 @@
   <div class="save"><button id="calc" class="ghost">Calculator</button><button id="shell" class="ghost">Terminal</button></div>
   <div class="save"><button id="export" class="ghost">Export chat</button><button id="wipe" class="ghost">Delete all</button></div>
 </dialog>
-<nav class="tabs" id="tabs">
-  <button type="button" data-model="zoxy">Zoxy Assitent</button>
-  <button type="button" data-model="zoxycode">Zoxy Code</button>
-  <button type="button" data-model="zoxymax">ZoxyCodeMax</button>
-  <button type="button" data-model="zimages">ZImages</button>
-</nav>
+<button type="button" id="picker" aria-haspopup="dialog">Choose a model ▾</button>
+<dialog id="models">
+  <div class="save"><h1>Choose a model</h1><button type="button" id="models-close" class="ghost" aria-label="Close">×</button></div>
+  <div id="tabs">
+    <button type="button" data-model="zoxy"><b>Zoxy Assitent</b><small>Chat and maths · built in</small></button>
+    <button type="button" data-model="zoxycode"><b>Zoxy Code</b><small>Small coding model · 149 MB download</small></button>
+    <button type="button" data-model="zoxymax"><b>ZoxyCodeMax</b><small>Strongest coding model · 986 MB download</small></button>
+    <button type="button" data-model="zimages"><b>ZImages</b><small>Picture generator · built in</small></button>
+  </div>
+</dialog>
 <select id="model" hidden><option value="zoxy"></option><option value="zoxycode"></option><option value="zoxymax"></option><option value="zimages"></option></select>
 <button id="load" hidden></button>
 <progress id="progress" max="1" value="0" hidden></progress>
