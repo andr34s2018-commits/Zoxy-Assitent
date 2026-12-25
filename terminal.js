@@ -32,9 +32,9 @@ function post(lang, message, ms) {
   });
 }
 
-async function execute(lang, code, stdin) {
+async function execute(lang, code, stdin, seed) {
   if (lang === "javascript") drop(lang);
-  if (lang === "javascript" || lang === "python") return post(lang, { code, stdin, packages: config[lang === "python" ? "pip" : "npm"] }, 30000);
+  if (lang === "javascript" || lang === "python") return post(lang, { code, stdin, seed, packages: config[lang === "python" ? "pip" : "npm"] }, 30000);
   return { done: await runOnline(lang, code, stdin) };
 }
 
@@ -66,16 +66,30 @@ async function runOnline(lang, code, stdin) {
   return `$ ${compiler}\n${r.compiler_error ?? ""}${r.program_output ?? ""}${r.program_error ?? ""}\n[exit ${r.status || r.signal || 0}]`;
 }
 
-async function run() {
-  const lang = $("lang").value, code = $("code").value, stdin = $("stdin").value, id = ++current;
+// Programs that read input get an answer box. Each answer reruns them with all answers so far
+const READS = /\b(input|prompt|readline|read_line|fgets|gets|scanf)\s*\(|cin\s*>>|getline|Scanner|ReadLine|Scan(ln|f)?\(|STDIN|stdin/;
+const PAGE = /\b(document|window|requestAnimationFrame)\b|getContext\(/;
+let answers = [], seed = 0;
+
+async function run(more) {
+  const lang = $("lang").value, code = $("code").value, id = ++current;
+  if (more !== true) { answers = []; seed = Math.floor(Math.random() * 1e9); }
+  const stdin = [$("stdin").value, ...answers].filter(Boolean).join("\n");
+  $("answer-row").hidden = true;
   const show = (text) => { if (id === current) $("output").textContent = text; };
   cancel?.();
-  if (lang === "html" || lang === "css") return openPreview(code, lang);
+  if (lang === "html" || lang === "css" || (lang === "javascript" && PAGE.test(code))) return openPreview(code, lang);
+  if (lang === "python" && /^\s*(import|from)\s+(pygame|tkinter|turtle)\b/m.test(code)) {
+    $("output").textContent = "pygame, tkinter and turtle cannot open a window here. Use an HTML game, or the @ drawing commands (see Load example game).";
+    return;
+  }
   $("run").disabled = true;
   try {
     show(lang === "python" ? "Starting Python..." : lang === "javascript" ? "Running..." : "Sending code to wandbox.org...");
-    const result = await execute(lang, code, stdin);
-    show(result.done || "(no output)");
+    const result = await execute(lang, code, stdin, seed);
+    const waits = /(PythonError: )?Traceback[\s\S]*EOFError[\s\S]*$|\n?Error: EOFError$/;
+    show(result.done.replace(waits, "") || "(no output)");
+    if (id === current && !result.live && !/^@/m.test(result.done)) $("answer-row").hidden = !READS.test(code);
     if (id === current && (result.live || /^@/m.test(result.done))) {
       const next = result.live
         ? (events) => post(lang, { events }, 3000)
@@ -92,15 +106,28 @@ async function run() {
 export function openTerminal(code, language, autorun) {
   if (code !== undefined) {
     const name = ALIAS[language] ?? language;
+    // code blocks often have no label or the wrong one
+    const guess = /^\s*<(!doctype|html|canvas|div|body|style|script)/i.test(code) ? "html" : null;
+    if (guess) return (($("lang").value = guess), ($("code").value = code), $("terminal").showModal(), autorun && run());
     $("lang").value = ["javascript", "html", "css"].includes(name) || name in ONLINE ? name : "python";
     $("code").value = code;
     $("output").textContent = "";
   }
   $("terminal").showModal();
+  $("answer-row").hidden = true;
   if (autorun) run();
 }
 
-$("run").onclick = run;
+$("run").onclick = () => run();
+const reply = () => {
+  const value = $("answer").value;
+  if (!value || $("run").disabled) return;
+  answers.push(value);
+  $("answer").value = "";
+  run(true);
+};
+$("send-answer").onclick = reply;
+$("answer").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); reply(); } };
 $("halt").onclick = () => cancel?.();
 $("close").onclick = () => $("terminal").close();
 $("sample").onclick = () => { $("code").value = SAMPLES[$("lang").value] ?? ".box { background: orange; padding: 40px; }"; $("stdin").value = ""; };

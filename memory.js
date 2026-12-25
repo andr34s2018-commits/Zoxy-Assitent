@@ -50,7 +50,7 @@ export function remember(model, q, a, prompt) {
   const result = a.startsWith("Calculator tool") ? a.match(/= (-?[\d.]+)$/)?.[1] : undefined;
   const c = chat();
   if (result) c.ans = result;
-  c.turns = [...c.turns, { model, q: q.slice(0, 1000), a: a.slice(0, 3000), prompt }].slice(-30);
+  c.turns = [...c.turns, { model, q: q.slice(0, 1000), a: a.slice(0, 12000), prompt }].slice(-30);
   c.title ||= q.slice(0, 40);
   c.updated = Date.now();
   save();

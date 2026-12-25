@@ -43,3 +43,6 @@ Games in the terminal. Print `@clear color`, `@rect x y w h color`, `@circle x y
 
 ## v12
 Terminal Setup tab: `pip install` (Pyodide and pure-Python PyPI packages), `npm install` (via jsDelivr, use `require`), and compiler version and flags for compiled languages. Type `help` there.
+
+## v12.1
+Terminal fixes for games (program input, on-screen keys, browser-style JavaScript). Adds **ZoxyCodeMax**: Qwen2.5-Coder-1.5B-Instruct (Apache 2.0, 986 MB) on llama.cpp (MIT), arm64 only.

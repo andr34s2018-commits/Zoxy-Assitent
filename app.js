@@ -9,6 +9,7 @@ import { openCalculator } from "./calculator.js";
 import { toExpression } from "./tools.js";
 import { turns, forget, remember, recall, followUp, context, userName, title, newChat } from "./memory.js";
 import { initChats } from "./chats.js";
+import { loadMax, askMax, stopMax } from "./maxmodel.js";
 
 const $ = (id) => document.getElementById(id);
 const chat = $("chat");
@@ -67,6 +68,7 @@ $("load").onclick = async () => {
   try {
     progress(0.1, "Loading");
     if (choice === "zimages") await loadImages();
+    else if (choice === "zoxymax") await loadMax((p) => progress(p, "Downloading ZoxyCodeMax (986 MB, once)"));
     else if (choice === "zoxycode") coder ??= await loadZoxyCode((p) => progress(p, "Downloading Zoxy Code (once)"));
     else {
       zoxy ??= await (await fetch("./zoxyassitent.json")).json();
@@ -142,6 +144,16 @@ async function reply(asked, body) {
     return show("Opened in the terminal.");
   }
   if (mode === "zimages" || isImageRequest(question) || (question !== asked && !calculate(question))) return pictures(question, body);
+  if (mode === "zoxymax") {
+    const math = calculate(question);
+    if (math) return show(`Calculator tool\n${math}`);
+    body.textContent = "ZoxyCodeMax is thinking. This can take a while on a phone.";
+    $("stop").hidden = false;
+    const request = attached ? `${question}\n\nFile ${attached.name}:\n${attached.text.slice(0, 3000)}` : question;
+    const history = context("zoxymax");
+    const system = "You are ZoxyCodeMax, an expert programmer. Reply in English with complete, working code in fenced code blocks labelled with the language. For a game, write one complete HTML file with a canvas, arrow-key controls and touch controls.";
+    return show(await askMax([{ role: "system", content: system }, ...history, { role: "user", content: request }], (t) => (body.textContent = t)));
+  }
   if (mode === "zoxycode") {
     const math = calculate(question);
     if (math) return show(`Calculator tool\n${math}`);
@@ -235,7 +247,7 @@ for (const tab of tabs) {
   };
 }
 restore();
-$("stop").onclick = () => stopper?.abort();
+$("stop").onclick = () => (mode === "zoxymax" ? stopMax() : stopper?.abort());
 $("calc").onclick = () => openCalculator();
 $("shell").onclick = () => openTerminal();
 tabs[0].click();

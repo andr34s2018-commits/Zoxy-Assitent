@@ -26,6 +26,45 @@ public class MainActivity extends Activity {
     // Frames can see this interface too, so calls need a key only the app page receives
     private final String key = java.util.UUID.randomUUID().toString();
 
+    private final CodeModel max = new CodeModel();
+    private final java.util.concurrent.ExecutorService worker = java.util.concurrent.Executors.newSingleThreadExecutor();
+    private WebView page;
+
+    private void tell(String type, String value) {
+        runOnUiThread(() -> page.evaluateJavascript("window.zoxyMax&&window.zoxyMax('" + type + "'," + org.json.JSONObject.quote(value) + ")", null));
+    }
+
+    @JavascriptInterface
+    public void maxLoad(String given) {
+        if (!key.equals(given)) return;
+        runOnUiThread(() -> getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON));
+        worker.execute(() -> {
+            try { max.load(this, p -> tell("progress", String.valueOf(p))); tell("done", ""); }
+            catch (Exception e) { tell("error", String.valueOf(e.getMessage())); }
+            runOnUiThread(() -> getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON));
+        });
+    }
+
+    @JavascriptInterface
+    public void maxAsk(String given, String messages) {
+        if (!key.equals(given)) return;
+        worker.execute(() -> {
+            try { tell("done", max.ask(new org.json.JSONArray(messages), t -> tell("text", t))); }
+            catch (Exception e) { tell("error", String.valueOf(e.getMessage())); }
+        });
+    }
+
+    @JavascriptInterface
+    public void maxStop(String given) {
+        if (key.equals(given)) max.cancelled = true;
+    }
+
+    @Override
+    protected void onDestroy() {
+        max.stop();
+        super.onDestroy();
+    }
+
     @JavascriptInterface
     public void orientation(String given, String mode) {
         if (!key.equals(given)) return;
@@ -81,6 +120,7 @@ public class MainActivity extends Activity {
                 .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
                 .build();
         WebView web = new WebView(this);
+        page = web;
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
         web.addJavascriptInterface(this, "ZoxyAndroid");

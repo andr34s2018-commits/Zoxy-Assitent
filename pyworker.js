@@ -15,7 +15,7 @@ async function load(py, names) {
   }
   micropip.destroy();
 }
-onmessage = async ({ data: { code, stdin, events, packages = [], install } }) => {
+onmessage = async ({ data: { code, stdin, events, packages = [], install, seed } }) => {
   let py, live = false;
   out = "";
   try {
@@ -32,6 +32,7 @@ onmessage = async ({ data: { code, stdin, events, packages = [], install } }) =>
       py.setStdin({ stdin: () => lines.shift() ?? null });
       globals?.destroy();
       globals = py.toPy({ __name__: "__main__" });
+      if (seed !== undefined) py.runPython(`import random; random.seed(${Number(seed)})`); // same numbers on every rerun
       await py.runPythonAsync(code, { globals });
     } else {
       const frame = globals.get("frame"), list = py.toPy(events);

@@ -18,9 +18,10 @@
 <nav class="tabs" id="tabs">
   <button type="button" data-model="zoxy">Zoxy Assitent</button>
   <button type="button" data-model="zoxycode">Zoxy Code</button>
+  <button type="button" data-model="zoxymax">ZoxyCodeMax</button>
   <button type="button" data-model="zimages">ZImages</button>
 </nav>
-<select id="model" hidden><option value="zoxy"></option><option value="zoxycode"></option><option value="zimages"></option></select>
+<select id="model" hidden><option value="zoxy"></option><option value="zoxycode"></option><option value="zoxymax"></option><option value="zimages"></option></select>
 <button id="load" hidden></button>
 <progress id="progress" max="1" value="0" hidden></progress>
 <p id="status" role="status"></p>
@@ -46,7 +47,8 @@
 </dialog>
 <dialog id="preview">
   <div class="save"><button id="tall" class="ghost">Vertical</button><button id="wide" class="ghost">Horizontal</button><h1></h1><button id="exit" aria-label="Close preview">×</button></div>
-  <iframe id="frame" sandbox="allow-scripts" title="Preview"></iframe>
+  <iframe id="frame" sandbox="allow-scripts allow-modals" title="Preview"></iframe>
+  <div id="keys-pad" class="pad"></div>
 </dialog>
 <dialog id="terminal">
   <nav class="tabs"><button type="button" id="tab-run" class="on">Run</button><button type="button" id="tab-setup">Setup</button><button type="button" id="close">Close</button></nav>
@@ -56,6 +58,7 @@
   <textarea id="code" rows="9" spellcheck="false" aria-label="Code"></textarea>
   <textarea id="stdin" rows="2" placeholder="Program input (optional)"></textarea>
   <pre id="output" role="log"></pre>
+  <div class="save" id="answer-row" hidden><input id="answer" placeholder="Type your answer" autocomplete="off" aria-label="Program input"><button id="send-answer">Send</button></div>
   </div>
   <div id="setup-panel" class="panel" hidden>
     <div class="tabs" id="quick"><button type="button">pip install </button><button type="button">npm install </button><button type="button">compilers rust</button><button type="button">flags c++ -std=c++20</button><button type="button">help</button></div>
