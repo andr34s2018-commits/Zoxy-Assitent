@@ -37,3 +37,6 @@ Conversation memory stored on the device, a new interface, and a full-screen HTM
 
 ## v11
 Back to the v10 app, with a new layout and conversation management: several chats, search, rename, delete and export.
+
+## v11.1
+Games in the terminal. Print `@clear color`, `@rect x y w h color`, `@circle x y r color`, `@line x1 y1 x2 y2 color`, `@text x y size color words`, `@button name`, `@size w h`. Controls: left, right, up, down, a, `tap x y`. Python and JavaScript: define `frame(events)` for a live game. Other languages: turn-based, the program reruns with all moves on stdin.

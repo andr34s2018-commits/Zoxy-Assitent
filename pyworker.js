@@ -1,26 +1,31 @@
-// Runs Python off the main thread so a stuck program can be stopped
+// Runs Python off the main thread. A function named frame(events) makes it a live game
 import { loadPyodide } from "./vendor/pyodide/pyodide.mjs";
 const ready = loadPyodide();
-onmessage = async ({ data: { code, stdin } }) => {
-  let out = "";
+let globals, out = "";
+onmessage = async ({ data: { code, stdin, events } }) => {
+  let py, live = false;
+  out = "";
   try {
-    const py = await ready;
-    postMessage({ ready: true });
+    py = await ready;
     const decoder = new TextDecoder();
     const writer = { write: (bytes) => ((out += decoder.decode(bytes, { stream: true })), bytes.length) };
     py.setStdout(writer);
     py.setStderr(writer);
-    const lines = stdin ? stdin.split("\n") : [];
-    py.setStdin({ stdin: () => lines.shift() ?? null });
-    const globals = py.toPy({ __name__: "__main__" });
-    try {
+    if (code !== undefined) {
+      postMessage({ ready: true });
+      const lines = stdin ? stdin.split("\n") : [];
+      py.setStdin({ stdin: () => lines.shift() ?? null });
+      globals?.destroy();
+      globals = py.toPy({ __name__: "__main__" });
       await py.runPythonAsync(code, { globals });
-    } finally {
-      py.runPython("import sys; sys.stdout.flush(); sys.stderr.flush()");
-      globals.destroy();
+    } else {
+      const frame = globals.get("frame"), list = py.toPy(events);
+      try { frame(list); } finally { list.destroy(); frame.destroy(); }
     }
+    live = globals.has("frame");
   } catch (err) {
     out += err.message;
   }
-  postMessage({ done: out.slice(0, 20000) });
+  py?.runPython("import sys; sys.stdout.flush(); sys.stderr.flush()");
+  postMessage({ done: out.slice(0, 20000), live });
 };

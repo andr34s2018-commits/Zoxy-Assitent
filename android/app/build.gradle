@@ -6,8 +6,8 @@ android {
         applicationId "com.zoxy.assistent"
         minSdk 31
         targetSdk 34
-        versionCode 12
-        versionName "11.0"
+        versionCode 13
+        versionName "11.1"
     }
 }
 dependencies { implementation "androidx.webkit:webkit:1.12.1" }

@@ -38,12 +38,19 @@
   <pre id="result" role="status"></pre>
   <div id="keys"></div>
 </dialog>
+<dialog id="game">
+  <div class="save"><button id="game-tall" class="ghost">Vertical</button><button id="game-wide" class="ghost">Horizontal</button><h1 id="wait"></h1><button id="game-exit" aria-label="Close game">×</button></div>
+  <canvas id="screen" tabindex="0"></canvas>
+  <pre id="gamelog"></pre>
+  <div id="pad"></div>
+</dialog>
 <dialog id="preview">
   <div class="save"><button id="tall" class="ghost">Vertical</button><button id="wide" class="ghost">Horizontal</button><h1></h1><button id="exit" aria-label="Close preview">×</button></div>
   <iframe id="frame" sandbox="allow-scripts" title="Preview"></iframe>
 </dialog>
 <dialog id="terminal">
   <div class="save"><select id="lang" aria-label="Language"></select><button id="run">Run</button><button id="halt">Stop</button><button id="close" class="ghost">Close</button></div>
+  <button id="sample" class="ghost">Load example game</button>
   <textarea id="code" rows="9" spellcheck="false" aria-label="Code"></textarea>
   <textarea id="stdin" rows="2" placeholder="Program input (optional)"></textarea>
   <pre id="output" role="log"></pre>

@@ -49,3 +49,8 @@ header h1{flex:1;text-align:center;margin:0;white-space:nowrap;overflow:hidden;t
 #chats li{display:flex;gap:4px;margin-bottom:6px}
 #chats li>:first-child{flex:1;text-align:left;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #chats li.on>:first-child{border-color:var(--a);border-width:2px}
+#screen{flex:1;min-height:0;width:100%;max-width:100%;margin:0;object-fit:contain;background:#000;touch-action:none;border-radius:0}
+#gamelog{max-height:4.5em;overflow:auto;margin:0}
+#gamelog:empty{display:none}
+#pad{display:flex;flex-wrap:wrap;gap:8px;user-select:none}
+#pad button{flex:1;font-size:1.3rem;padding:12px;touch-action:none}
