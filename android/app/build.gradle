@@ -1,7 +1,4 @@
-plugins {
-    id "com.android.application" version "8.7.3"
-    id "com.chaquo.python" version "16.1.0"
-}
+plugins { id "com.android.application" version "8.7.3" }
 android {
     namespace "com.zoxy.assistent"
     compileSdk 35
@@ -9,16 +6,8 @@ android {
         applicationId "com.zoxy.assistent"
         minSdk 31
         targetSdk 34
-        versionCode 11
-        versionName "10.1"
-        ndk { abiFilters "arm64-v8a" }
+        versionCode 12
+        versionName "11.0"
     }
-    // the model server is an executable, so native files must be unpacked on install
-    packaging { jniLibs { useLegacyPackaging = true } }
 }
-chaquopy { defaultConfig { version = "3.11" } }
-dependencies {
-    implementation "org.mozilla:rhino:1.7.15"
-    testImplementation "junit:junit:4.13.2"
-    testImplementation "org.json:json:20240303"
-}
+dependencies { implementation "androidx.webkit:webkit:1.12.1" }

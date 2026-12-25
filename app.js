@@ -7,7 +7,8 @@ import { loadZoxyCode, writeCode } from "./zoxycode.js";
 import { openTerminal } from "./terminal.js";
 import { openCalculator } from "./calculator.js";
 import { toExpression } from "./tools.js";
-import { turns, forget, remember, recall, followUp, context, userName } from "./memory.js";
+import { turns, forget, remember, recall, followUp, context, userName, title, newChat } from "./memory.js";
+import { initChats } from "./chats.js";
 
 const $ = (id) => document.getElementById(id);
 const chat = $("chat");
@@ -187,6 +188,7 @@ $("form").onsubmit = async (e) => {
   try {
     await reply(question, body);
     remember(mode, question, body.dataset.text ?? "(picture)", body.dataset.prompt);
+    $("title").textContent = title();
   } catch (err) {
     body.textContent = `Something went wrong: ${err.message}`;
   }
@@ -206,6 +208,8 @@ function welcome() {
   chat.replaceChildren(box);
 }
 function restore() {
+  $("title").textContent = title();
+  chat.replaceChildren();
   if (!turns().length) return welcome();
   for (const turn of turns()) {
     const box = el("div", "msg"), body = el("div", "");
@@ -216,7 +220,8 @@ function restore() {
   }
   chat.scrollTop = chat.scrollHeight;
 }
-$("clear").onclick = () => { if (!busy) { forget(); welcome(); } };
+$("clear").onclick = () => { if (!busy) { newChat(); restore(); } };
+initChats({ show: restore, busy: () => busy, forget });
 
 const tabs = [...$("tabs").children];
 for (const tab of tabs) {

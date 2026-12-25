@@ -7,7 +7,14 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header><b class="logo">Z</b><h1>Zoxy Assistent</h1><button id="calc" class="ghost">Calculator</button><button id="shell" class="ghost">Terminal</button><button id="clear" class="ghost">New chat</button></header>
+<header><button id="menu" class="ghost" aria-label="Conversations">☰</button><h1 id="title">New chat</h1><button id="clear" class="ghost" aria-label="New chat">＋</button></header>
+<dialog id="drawer">
+  <div class="save"><b class="logo">Z</b><h1>Zoxy Assistent</h1><button id="drawer-close" class="ghost" aria-label="Close">×</button></div>
+  <input id="search" type="search" placeholder="Search conversations" aria-label="Search conversations">
+  <ul id="chats"></ul>
+  <div class="save"><button id="calc" class="ghost">Calculator</button><button id="shell" class="ghost">Terminal</button></div>
+  <div class="save"><button id="export" class="ghost">Export chat</button><button id="wipe" class="ghost">Delete all</button></div>
+</dialog>
 <nav class="tabs" id="tabs">
   <button type="button" data-model="zoxy">Zoxy Assitent</button>
   <button type="button" data-model="zoxycode">Zoxy Code</button>
