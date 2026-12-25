@@ -1,9 +1,22 @@
 // Runs JavaScript off the main thread. A function named frame(events) makes it a live game
 let out = [];
+const modules = {};
 console.log = (...a) => out.push(a.map((v) => (typeof v === "object" ? JSON.stringify(v) : String(v))).join(" "));
-onmessage = ({ data }) => {
+self.require = (name) => {
+  if (!(name in modules)) throw new Error(`Type "npm install ${name}" in the Setup tab first`);
+  return modules[name];
+};
+async function load(specs) {
+  for (const spec of specs) {
+    const found = await import(`https://cdn.jsdelivr.net/npm/${spec}/+esm`);
+    modules[spec.replace(/(?<=.)[@=<>~^].*$/, "")] = found.default ?? found;
+  }
+}
+onmessage = async ({ data }) => {
   out = [];
   try {
+    if (data.packages) await load(data.packages);
+    if (data.install) return postMessage({ done: "ok" });
     if (data.code !== undefined) {
       const lines = data.stdin ? data.stdin.split("\n") : [];
       self.input = () => lines.shift() ?? null;

@@ -1,12 +1,27 @@
 // Runs Python off the main thread. A function named frame(events) makes it a live game
 import { loadPyodide } from "./vendor/pyodide/pyodide.mjs";
-const ready = loadPyodide();
+// Packages come from the Pyodide CDN or, for pure Python ones, from PyPI
+const ready = loadPyodide({ packageBaseUrl: "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/" });
 let globals, out = "";
-onmessage = async ({ data: { code, stdin, events } }) => {
+const installed = new Set();
+async function load(py, names) {
+  const missing = names.filter((n) => !installed.has(n));
+  if (!missing.length) return;
+  await py.loadPackage("micropip");
+  const micropip = py.pyimport("micropip");
+  for (const name of missing) {
+    await micropip.install(name);
+    installed.add(name);
+  }
+  micropip.destroy();
+}
+onmessage = async ({ data: { code, stdin, events, packages = [], install } }) => {
   let py, live = false;
   out = "";
   try {
     py = await ready;
+    await load(py, packages);
+    if (install) return postMessage({ done: "ok" });
     const decoder = new TextDecoder();
     const writer = { write: (bytes) => ((out += decoder.decode(bytes, { stream: true })), bytes.length) };
     py.setStdout(writer);

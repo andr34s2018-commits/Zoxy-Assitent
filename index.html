@@ -49,11 +49,20 @@
   <iframe id="frame" sandbox="allow-scripts" title="Preview"></iframe>
 </dialog>
 <dialog id="terminal">
-  <div class="save"><select id="lang" aria-label="Language"></select><button id="run">Run</button><button id="halt">Stop</button><button id="close" class="ghost">Close</button></div>
+  <nav class="tabs"><button type="button" id="tab-run" class="on">Run</button><button type="button" id="tab-setup">Setup</button><button type="button" id="close">Close</button></nav>
+  <div id="run-panel" class="panel">
+  <div class="save"><select id="lang" aria-label="Language"></select><button id="run">Run</button><button id="halt">Stop</button></div>
   <button id="sample" class="ghost">Load example game</button>
   <textarea id="code" rows="9" spellcheck="false" aria-label="Code"></textarea>
   <textarea id="stdin" rows="2" placeholder="Program input (optional)"></textarea>
   <pre id="output" role="log"></pre>
+  </div>
+  <div id="setup-panel" class="panel" hidden>
+    <div class="tabs" id="quick"><button type="button">pip install </button><button type="button">npm install </button><button type="button">compilers rust</button><button type="button">flags c++ -std=c++20</button><button type="button">help</button></div>
+    <div class="save"><input id="command" placeholder="pip install numpy" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="Setup command"><button id="enter">Enter</button></div>
+    <pre id="log" role="log">Type help to see the commands.
+</pre>
+  </div>
 </dialog>
 <script type="module" src="app.js"></script>
 </body>

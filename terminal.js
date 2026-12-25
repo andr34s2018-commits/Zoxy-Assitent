@@ -1,11 +1,11 @@
 import { showGame } from "./game.js";
 import { SAMPLES } from "./samples.js";
+import { ONLINE, config, compilers, command } from "./setup.js";
 import { openPreview } from "./preview.js";
 
-const ONLINE = { rust: "Rust", c: "C", cpp: "C++", java: "Java", go: "Go", php: "PHP", ruby: "Ruby", csharp: "C#" };
-const ALIAS = { py: "python", python3: "python", js: "javascript", node: "javascript", rs: "rust", "c++": "cpp", golang: "go", rb: "ruby", cs: "csharp" };
+const ALIAS = { cpp: "c++", csharp: "c#", py: "python", python3: "python", js: "javascript", node: "javascript", rs: "rust", golang: "go", rb: "ruby", cs: "c#" };
 const $ = (id) => document.getElementById(id);
-let cancel, compilers, current = 0;
+let cancel, current = 0;
 
 for (const name of ["python", "javascript", "html", "css", ...Object.keys(ONLINE)]) $("lang").add(new Option(name, name));
 
@@ -34,7 +34,7 @@ function post(lang, message, ms) {
 
 async function execute(lang, code, stdin) {
   if (lang === "javascript") drop(lang);
-  if (lang === "javascript" || lang === "python") return post(lang, { code, stdin }, 10000);
+  if (lang === "javascript" || lang === "python") return post(lang, { code, stdin, packages: config[lang === "python" ? "pip" : "npm"] }, 30000);
   return { done: await runOnline(lang, code, stdin) };
 }
 
@@ -43,12 +43,21 @@ async function runOnline(lang, code, stdin) {
   const abort = new AbortController();
   cancel = () => abort.abort();
   const signal = AbortSignal.any([abort.signal, AbortSignal.timeout(90000)]);
-  compilers ??= await (await fetch("https://wandbox.org/api/list.json", { signal })).json();
-  const names = compilers.filter((c) => c.language === ONLINE[lang]).map((c) => c.name);
+  // Code that uses crates goes to the Rust Playground, which ships the popular ones (no program input there)
+  if (lang === "rust" && /^\s*(use|extern crate)\s+(?!std\b|core\b|alloc\b|crate\b|self\b|super\b)[a-z]/m.test(code)) {
+    const res = await fetch("https://play.rust-lang.org/execute", {
+      method: "POST", headers: { "Content-Type": "application/json" }, signal,
+      body: JSON.stringify({ channel: "stable", mode: "debug", edition: "2021", crateType: "bin", tests: false, backtrace: false, code }),
+    });
+    if (!res.ok) throw new Error(`play.rust-lang.org answered ${res.status}`);
+    const r = await res.json();
+    return `$ Rust Playground\n${r.success ? "" : r.stderr}${r.stdout}`;
+  }
+  const names = config.compiler[lang] ? [config.compiler[lang]] : await compilers(lang);
   const compiler = names.find((n) => !n.includes("head")) ?? names[0];
   if (lang === "java") code = code.replace(/\bpublic\s+((final|abstract)\s+)?class\b/g, "$1class");
   const request = () => fetch("https://wandbox.org/api/compile.json", {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ compiler, code, stdin }), signal,
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ compiler, code, stdin, "compiler-option-raw": config.flags[lang] ?? "" }), signal,
   });
   let res = await request();
   if (res.status === 502 || res.status === 504) res = await request(); // the free server is sometimes busy
@@ -95,3 +104,30 @@ $("run").onclick = run;
 $("halt").onclick = () => cancel?.();
 $("close").onclick = () => $("terminal").close();
 $("sample").onclick = () => { $("code").value = SAMPLES[$("lang").value] ?? ".box { background: orange; padding: 40px; }"; $("stdin").value = ""; };
+
+// Setup tab
+async function install(tool, names) {
+  const lang = tool === "pip" ? "python" : "javascript";
+  if (lang === "javascript") drop(lang);
+  return (await post(lang, { install: true, packages: names }, 180000)).done;
+}
+async function setup() {
+  const line = $("command").value.trim();
+  if (!line) return;
+  $("command").value = "";
+  $("log").textContent += `$ ${line}\n...\n`;
+  const result = await command(line, install).catch((err) => `Error: ${err.message}`);
+  $("log").textContent = $("log").textContent.replace(/\.\.\.\n$/, `${result}\n`);
+  $("log").scrollTop = $("log").scrollHeight;
+}
+$("enter").onclick = setup;
+$("command").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); setup(); } };
+for (const chip of $("quick").children) chip.onclick = () => { $("command").value = chip.textContent; $("command").focus(); };
+const tab = (name) => {
+  for (const id of ["run", "setup"]) {
+    $(`${id}-panel`).hidden = id !== name;
+    $(`tab-${id}`).classList.toggle("on", id === name);
+  }
+};
+$("tab-run").onclick = () => tab("run");
+$("tab-setup").onclick = () => tab("setup");
