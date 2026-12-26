@@ -26,7 +26,7 @@ public class MainActivity extends Activity {
     // Frames can see this interface too, so calls need a key only the app page receives
     private final String key = java.util.UUID.randomUUID().toString();
 
-    private final CodeModel max = new CodeModel();
+    private volatile CodeModel max = new CodeModel("zoxymax");
     private final java.util.concurrent.ExecutorService worker = java.util.concurrent.Executors.newSingleThreadExecutor();
     private WebView page;
 
@@ -35,18 +35,20 @@ public class MainActivity extends Activity {
     }
 
     @JavascriptInterface
-    public void maxLoad(String given) {
+    public void maxLoad(String given, String which) {
         if (!key.equals(given)) return;
         runOnUiThread(() -> getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON));
         worker.execute(() -> {
-            try { max.load(this, p -> tell("progress", String.valueOf(p))); tell("done", ""); }
+            try {
+                if (!max.name.equals(which)) { max.stop(); max = new CodeModel(which); }
+                max.load(this, p -> tell("progress", String.valueOf(p))); tell("done", ""); }
             catch (Exception e) { tell("error", String.valueOf(e.getMessage())); }
             runOnUiThread(() -> getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON));
         });
     }
 
     @JavascriptInterface
-    public void maxAsk(String given, String messages) {
+    public void maxAsk(String given, String which, String messages) {
         if (!key.equals(given)) return;
         worker.execute(() -> {
             try { tell("done", max.ask(new org.json.JSONArray(messages), t -> tell("text", t))); }

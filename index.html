@@ -19,13 +19,14 @@
 <dialog id="models">
   <div class="save"><h1>Choose a model</h1><button type="button" id="models-close" class="ghost" aria-label="Close">×</button></div>
   <div id="tabs">
-    <button type="button" data-model="zoxy"><b>Zoxy Assitent</b><small>Chat and maths · built in</small></button>
+    <button type="button" data-model="zoxy"><b>Zoxy Assitent</b><small>Falcon chat model · 118 MB download</small></button>
     <button type="button" data-model="zoxycode"><b>Zoxy Code</b><small>Small coding model · 149 MB download</small></button>
     <button type="button" data-model="zoxymax"><b>ZoxyCodeMax</b><small>Strongest coding model · 986 MB download</small></button>
+    <button type="button" data-model="zoxydex"><b>ZoxyDex</b><small>Fast, smart coding model · 1.9 GB download</small></button>
     <button type="button" data-model="zimages"><b>ZImages</b><small>Picture generator · built in</small></button>
   </div>
 </dialog>
-<select id="model" hidden><option value="zoxy"></option><option value="zoxycode"></option><option value="zoxymax"></option><option value="zimages"></option></select>
+<select id="model" hidden><option value="zoxy"></option><option value="zoxycode"></option><option value="zoxymax"></option><option value="zoxydex"></option><option value="zimages"></option></select>
 <button id="load" hidden></button>
 <progress id="progress" max="1" value="0" hidden></progress>
 <p id="status" role="status"></p>
@@ -58,7 +59,7 @@
   <nav class="tabs"><button type="button" id="tab-run" class="on">Run</button><button type="button" id="tab-setup">Setup</button><button type="button" id="close">Close</button></nav>
   <div id="run-panel" class="panel">
   <div class="save"><select id="lang" aria-label="Language"></select><button id="run">Run</button><button id="halt">Stop</button></div>
-  <button id="sample" class="ghost">Load example game</button>
+  <button id="sample" class="ghost">Load example game / run my code as game</button>
   <textarea id="code" rows="9" spellcheck="false" aria-label="Code"></textarea>
   <textarea id="stdin" rows="2" placeholder="Program input (optional)"></textarea>
   <pre id="output" role="log"></pre>

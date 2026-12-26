@@ -1,9 +1,7 @@
-import { answer } from "./zoxy.js";
-import { loadGPT, chat as talk } from "./gpt.js";
 import { isImageRequest, loadZImages, findPictures, paint } from "./images.js";
 import { calculate, codeExample, searchWeb, searchImages } from "./tools.js";
 import { readFile, download } from "./files.js";
-import { loadZoxyCode, writeCode } from "./zoxycode.js";
+import { loadZoxyCode, loadAssistant, ASSISTANT, writeCode } from "./zoxycode.js";
 import { openTerminal } from "./terminal.js";
 import { openCalculator } from "./calculator.js";
 import { toExpression } from "./tools.js";
@@ -13,7 +11,7 @@ import { loadMax, askMax, stopMax } from "./maxmodel.js";
 
 const $ = (id) => document.getElementById(id);
 const chat = $("chat");
-let zoxy, gpt, zimages, coder, stopper, mode, attached, busy = false;
+let assistant, zimages, coder, stopper, mode, attached, busy = false;
 
 function el(tag, cls, text = "") {
   const e = document.createElement(tag);
@@ -68,13 +66,9 @@ $("load").onclick = async () => {
   try {
     progress(0.1, "Loading");
     if (choice === "zimages") await loadImages();
-    else if (choice === "zoxymax") await loadMax((p) => progress(p, "Downloading ZoxyCodeMax (986 MB, once)"));
+    else if (choice === "zoxymax" || choice === "zoxydex") await loadMax(choice, (p) => progress(p, `Downloading ${choice === "zoxydex" ? "ZoxyDex" : "ZoxyCodeMax"} (once)`));
     else if (choice === "zoxycode") coder ??= await loadZoxyCode((p) => progress(p, "Downloading Zoxy Code (once)"));
-    else {
-      zoxy ??= await (await fetch("./zoxyassitent.json")).json();
-      progress(0.5, "Loading chat model");
-      gpt ??= await loadGPT();
-    }
+    else assistant ??= await loadAssistant((p) => progress(p, "Downloading ZoxyAssitent (118 MB, once)"));
     mode = choice;
     progress(1, "Model ready.");
     $("send").disabled = false;
@@ -144,15 +138,15 @@ async function reply(asked, body) {
     return show("Opened in the terminal.");
   }
   if (mode === "zimages" || isImageRequest(question) || (question !== asked && !calculate(question))) return pictures(question, body);
-  if (mode === "zoxymax") {
+  if (mode === "zoxymax" || mode === "zoxydex") {
     const math = calculate(question);
     if (math) return show(`Calculator tool\n${math}`);
-    body.textContent = "ZoxyCodeMax is thinking. This can take a while on a phone.";
+    body.textContent = "Thinking. This can take a while on a phone.";
     $("stop").hidden = false;
     const request = attached ? `${question}\n\nFile ${attached.name}:\n${attached.text.slice(0, 3000)}` : question;
-    const history = context("zoxymax");
-    const system = "You are ZoxyCodeMax, an expert programmer. Reply in English with complete, working code in fenced code blocks labelled with the language. For a game, write one complete HTML file with a canvas, arrow-key controls and touch controls.";
-    return show(await askMax([{ role: "system", content: system }, ...history, { role: "user", content: request }], (t) => (body.textContent = t)));
+    const history = context(mode);
+    const system = `You are ${mode === "zoxydex" ? "ZoxyDex" : "ZoxyCodeMax"}, an expert programmer. Reply in English with complete, working code in fenced code blocks labelled with the language. For a game, write one complete HTML file with a canvas, arrow-key controls and touch controls.`;
+    return show(await askMax(mode, [{ role: "system", content: system }, ...history, { role: "user", content: request }], (t) => (body.textContent = t)));
   }
   if (mode === "zoxycode") {
     const math = calculate(question);
@@ -175,15 +169,11 @@ async function reply(asked, body) {
   const result = codeExample(question);
   if (result) return show(result);
   if (attached) return show(`${attached.name}: ${attached.size} bytes, ${attached.text.split("\n").length} lines. I can report this, but I cannot analyze the content.`);
-  const known = answer(zoxy, question);
-  if (known) return show(known);
-  if (/\b(write|make|create|build)\b.*\b(code|program|app|script|website|game|function)\b/i.test(question)) {
-    show("Choose Zoxy Code to write new code. ZoxyAssitent cannot. I have examples for factorial, fibonacci, prime, reverse and to-do.");
-    return body.append(google(question));
-  }
   const what = question.match(/^what (?:is|are) (?:an? |the )?(.+?)\??$/i);
   if (what && !/\b(your|you|my)\b/i.test(question) && navigator.onLine) return web(what[1]);
-  show(await talk(gpt, question, (t) => (body.textContent = t)));
+  stopper = new AbortController();
+  $("stop").hidden = false;
+  show(await writeCode(assistant, question, (t) => (body.textContent = t), stopper.signal, context("zoxy"), userName(), ASSISTANT));
 }
 
 $("form").onsubmit = async (e) => {
@@ -252,7 +242,7 @@ for (const tab of tabs) {
   };
 }
 restore();
-$("stop").onclick = () => (mode === "zoxymax" ? stopMax() : stopper?.abort());
+$("stop").onclick = () => (mode === "zoxymax" || mode === "zoxydex" ? stopMax() : stopper?.abort());
 $("calc").onclick = () => openCalculator();
 $("shell").onclick = () => openTerminal();
 $("picker").onclick = () => { if (!busy) $("models").showModal(); };

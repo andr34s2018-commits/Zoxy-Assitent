@@ -71,7 +71,16 @@ const READS = /\b(input|prompt|readline|read_line|fgets|gets|scanf)\s*\(|cin\s*>
 const PAGE = /\b(document|window|requestAnimationFrame)\b|getContext\(/;
 let answers = [], seed = 0;
 
+// What the pasted code really is, whatever the language menu says
+function detect(code, lang) {
+  if (/^\s*<(!|[a-z])/i.test(code)) return "html";
+  if (/^\s*(import|from)\s+pygame\b/m.test(code)) return "python";
+  if (PAGE.test(code) && !/^\s*(def |#include|use |package )/m.test(code)) return "javascript";
+  return lang;
+}
+
 async function run(more) {
+  $("lang").value = detect($("code").value, $("lang").value);
   const lang = $("lang").value, code = $("code").value, id = ++current;
   if (more !== true) { answers = []; seed = Math.floor(Math.random() * 1e9); }
   const stdin = [$("stdin").value, ...answers].filter(Boolean).join("\n");
@@ -79,8 +88,9 @@ async function run(more) {
   const show = (text) => { if (id === current) $("output").textContent = text; };
   cancel?.();
   if (lang === "html" || lang === "css" || (lang === "javascript" && PAGE.test(code))) return openPreview(code, lang);
-  if (lang === "python" && /^\s*(import|from)\s+(pygame|tkinter|turtle)\b/m.test(code)) {
-    $("output").textContent = "pygame, tkinter and turtle cannot open a window here. Use an HTML game, or the @ drawing commands (see Load example game).";
+  if (lang === "python" && /^\s*(import|from)\s+pygame\b/m.test(code)) return openPreview(code, "pygame");
+  if (lang === "python" && /^\s*(import|from)\s+(tkinter|turtle)\b/m.test(code)) {
+    $("output").textContent = "tkinter and turtle cannot open a window here. Use pygame, HTML or the @ drawing commands.";
     return;
   }
   $("run").disabled = true;
@@ -107,7 +117,7 @@ export function openTerminal(code, language, autorun) {
   if (code !== undefined) {
     const name = ALIAS[language] ?? language;
     // code blocks often have no label or the wrong one
-    const guess = /^\s*<(!doctype|html|canvas|div|body|style|script)/i.test(code) ? "html" : null;
+    const guess = /^\s*<(!|[a-z])/i.test(code) ? "html" : null;
     if (guess) return (($("lang").value = guess), ($("code").value = code), $("terminal").showModal(), autorun && run());
     $("lang").value = ["javascript", "html", "css"].includes(name) || name in ONLINE ? name : "python";
     $("code").value = code;
@@ -130,7 +140,11 @@ $("send-answer").onclick = reply;
 $("answer").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); reply(); } };
 $("halt").onclick = () => cancel?.();
 $("close").onclick = () => $("terminal").close();
-$("sample").onclick = () => { $("code").value = SAMPLES[$("lang").value] ?? ".box { background: orange; padding: 40px; }"; $("stdin").value = ""; };
+// With code in the editor this button runs it as a game; with an empty editor it loads an example
+$("sample").onclick = () => {
+  if ($("code").value.trim()) return run();
+  $("code").value = SAMPLES[$("lang").value] ?? ".box { background: orange; padding: 40px; }"; $("stdin").value = "";
+};
 
 // Setup tab
 async function install(tool, names) {

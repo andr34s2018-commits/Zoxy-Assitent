@@ -3,11 +3,11 @@ const MODEL = "https://huggingface.co/LiquidAI/LFM2.5-230M-GGUF/resolve/main/LFM
 const SYSTEM = "You are Zoxy Code, a coding assistant. Reply in English with short, working code in a fenced code block. For a game, write one complete HTML file with a canvas and JavaScript.";
 const local = (path) => new URL("./vendor/" + path, location.href).href;
 
-export async function loadZoxyCode(onProgress) {
+export async function loadZoxyCode(onProgress, url = MODEL) {
   const { Wllama } = await import("./vendor/wllama/index.js");
   const model = new Wllama({ default: local("wllama/wllama.wasm") });
   model.setCompat({ wasm: local("compat/wllama.wasm"), worker: local("compat/wllama.js") });
-  await model.loadModelFromUrl(MODEL, {
+  await model.loadModelFromUrl(url, {
     n_ctx: 4096,
     n_gpu_layers: 0,
     progressCallback: ({ loaded, total }) => onProgress(loaded / total),
@@ -15,9 +15,9 @@ export async function loadZoxyCode(onProgress) {
   return model;
 }
 
-export async function writeCode(model, request, onText, abortSignal, history = [], name) {
+export async function writeCode(model, request, onText, abortSignal, history = [], name, system = SYSTEM) {
   const stream = await model.createChatCompletion({
-    messages: [{ role: "system", content: name ? `${SYSTEM} The user's name is ${name}.` : SYSTEM }, ...history, { role: "user", content: request }],
+    messages: [{ role: "system", content: name ? `${system} The user's name is ${name}.` : system }, ...history, { role: "user", content: request }],
     max_tokens: 1500,
     temperature: 0,
     stream: true,
@@ -31,3 +31,8 @@ export async function writeCode(model, request, onText, abortSignal, history = [
   }
   return out;
 }
+
+// ZoxyAssitent is Falcon-H1-Tiny-Multilingual-100M-Instruct (TII, Falcon LLM License), not trained by this project
+const FALCON = "https://huggingface.co/mradermacher/Falcon-H1-Tiny-Multilingual-100M-Instruct-GGUF/resolve/main/Falcon-H1-Tiny-Multilingual-100M-Instruct.Q8_0.gguf";
+export const loadAssistant = (onProgress) => loadZoxyCode(onProgress, FALCON);
+export const ASSISTANT = "You are Zoxy Assistent, a friendly assistant. Reply briefly in English.";

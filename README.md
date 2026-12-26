@@ -46,3 +46,6 @@ Terminal Setup tab: `pip install` (Pyodide and pure-Python PyPI packages), `npm 
 
 ## v12.1
 Terminal fixes for games (program input, on-screen keys, browser-style JavaScript). Adds **ZoxyCodeMax**: Qwen2.5-Coder-1.5B-Instruct (Apache 2.0, 986 MB) on llama.cpp (MIT), arm64 only.
+
+## v13
+ZoxyAssitent is now Falcon-H1-Tiny-Multilingual-100M-Instruct (Falcon LLM License). ZoxyDex is Qwen2.5-Coder-3B-Instruct (Qwen Research License: not for commercial use). pygame runs full screen, and the Setup tab knows more install commands.

@@ -27,7 +27,7 @@ jobs:
             cp /tmp/llama/build/bin/llama-server android/app/src/main/jniLibs/arm64-v8a/libllama_server.so
             "$ANDROID_NDK_LATEST_HOME"/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip android/app/src/main/jniLibs/arm64-v8a/libllama_server.so
           } > build.log 2>&1 || { tail -40 build.log; exit 1; }
-      - run: mkdir -p android/app/src/main/assets && cp index.html style.css app.js files.js zoxy.js zoxyassitent.json gpt.js gpt.json gpt.bin images.js zimages.json zimages.bin tools.js zoxycode.js terminal.js pyworker.js calculator.js memory.js preview.js chats.js game.js jsworker.js samples.js setup.js maxmodel.js android/app/src/main/assets/ && cp -r vendor android/app/src/main/assets/
+      - run: mkdir -p android/app/src/main/assets && cp index.html style.css app.js files.js images.js zimages.json zimages.bin tools.js zoxycode.js terminal.js pyworker.js calculator.js memory.js preview.js chats.js game.js jsworker.js samples.js setup.js maxmodel.js android/app/src/main/assets/ && cp -r vendor android/app/src/main/assets/
       - run: gradle -p android assembleDebug
       - run: gh release create "debug-$GITHUB_RUN_NUMBER" android/app/build/outputs/apk/debug/app-debug.apk --title "Debug build $GITHUB_RUN_NUMBER" --notes "Debug APK, Android 12+" --target "$GITHUB_SHA"
         env:
