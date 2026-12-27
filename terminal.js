@@ -139,7 +139,7 @@ const reply = () => {
 $("send-answer").onclick = reply;
 $("answer").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); reply(); } };
 $("halt").onclick = () => cancel?.();
-$("close").onclick = () => $("terminal").close();
+if ($("close")) $("close").onclick = () => $("terminal").close();
 // With code in the editor this button runs it as a game; with an empty editor it loads an example
 $("sample").onclick = () => {
   if ($("code").value.trim()) return run();

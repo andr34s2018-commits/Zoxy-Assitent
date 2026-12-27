@@ -50,7 +50,7 @@ export function initChats({ show, busy, forget }) {
   $("search").oninput = draw;
   $("drawer-close").onclick = () => $("drawer").close();
   // close the drawer before another window opens
-  for (const id of ["calc", "shell"]) $(id).addEventListener("click", () => $("drawer").close(), true);
+  for (const id of ["calc"]) $(id).addEventListener("click", () => $("drawer").close(), true);
   $("export").onclick = () => download(`${title().replace(/[^\w ]+/g, "").trim() || "chat"}.md`, exportText());
   $("wipe").onclick = sure($("wipe"), () => { forget(); $("drawer").close(); show(); });
 }

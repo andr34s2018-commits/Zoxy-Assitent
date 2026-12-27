@@ -2,7 +2,11 @@ import { isImageRequest, loadZImages, findPictures, paint } from "./images.js";
 import { calculate, codeExample, searchWeb, searchImages } from "./tools.js";
 import { readFile, download } from "./files.js";
 import { loadZoxyCode, loadAssistant, ASSISTANT, writeCode } from "./zoxycode.js";
-import { openTerminal } from "./terminal.js";
+// The terminal is a separate app now: Terminal-Code
+function openTerminal(code, lang) {
+  if (!window.ZoxyAndroid) return ($("status").textContent = "Terminal-Code opens only from the Android app.");
+  window.ZoxyAndroid.terminal(window.ZOXY_KEY, code, lang ?? "");
+}
 import { openCalculator } from "./calculator.js";
 import { toExpression } from "./tools.js";
 import { turns, forget, remember, recall, followUp, context, userName, title, newChat } from "./memory.js";
@@ -50,7 +54,7 @@ function render(box, text) {
     const info = part.split("\n")[0].trim(), lang = info === "js" ? "javascript" : info, code = part.replace(/^[^\n]*\n/, "");
     const ext = { python: "py", javascript: "js" }[lang] ?? (lang || "txt");
     box.append(el("pre", "", code), saver(`zoxy.${ext}`, code));
-    box.append(button("Run in terminal", () => openTerminal(code, lang, true)));
+    box.append(button("Open in Terminal-Code", () => openTerminal(code, lang)));
   });
 }
 
@@ -134,8 +138,8 @@ async function reply(asked, body) {
   };
   const run = question.match(/^run[:\s]+([\s\S]+)/i);
   if (run) {
-    openTerminal(run[1], "javascript", true);
-    return show("Opened in the terminal.");
+    openTerminal(run[1], "javascript");
+    return show("Sent to Terminal-Code.");
   }
   if (mode === "zimages" || isImageRequest(question) || (question !== asked && !calculate(question))) return pictures(question, body);
   if (mode === "zoxymax" || mode === "zoxydex") {
@@ -244,7 +248,6 @@ for (const tab of tabs) {
 restore();
 $("stop").onclick = () => (mode === "zoxymax" || mode === "zoxydex" ? stopMax() : stopper?.abort());
 $("calc").onclick = () => openCalculator();
-$("shell").onclick = () => openTerminal();
 $("picker").onclick = () => { if (!busy) $("models").showModal(); };
 $("models-close").onclick = () => $("models").close();
 tabs[0].click();

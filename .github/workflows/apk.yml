@@ -27,8 +27,21 @@ jobs:
             cp /tmp/llama/build/bin/llama-server android/app/src/main/jniLibs/arm64-v8a/libllama_server.so
             "$ANDROID_NDK_LATEST_HOME"/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip android/app/src/main/jniLibs/arm64-v8a/libllama_server.so
           } > build.log 2>&1 || { tail -40 build.log; exit 1; }
-      - run: mkdir -p android/app/src/main/assets && cp index.html style.css app.js files.js images.js zimages.json zimages.bin tools.js zoxycode.js terminal.js pyworker.js calculator.js memory.js preview.js chats.js game.js jsworker.js samples.js setup.js maxmodel.js android/app/src/main/assets/ && cp -r vendor android/app/src/main/assets/
+      - run: |
+          A=android/app/src/main/assets; T=android/terminal/src/main/assets
+          mkdir -p $A/vendor $T/vendor
+          cp index.html style.css app.js files.js images.js zimages.json zimages.bin tools.js zoxycode.js calculator.js memory.js chats.js maxmodel.js $A/
+          cp -r vendor/wllama vendor/compat $A/vendor/
+          cp terminal.html $T/index.html
+          cp style.css terminal.js preview.js game.js setup.js samples.js jsworker.js pyworker.js $T/
+          echo 'import { openTerminal } from "./terminal.js"; window.openCode = (code, lang) => openTerminal(code, lang, false); openTerminal(); document.getElementById("terminal").oncancel = (e) => e.preventDefault();' > $T/main.js
+          cp -r vendor/pyodide $T/vendor/
       - run: gradle -p android assembleDebug
-      - run: gh release create "debug-$GITHUB_RUN_NUMBER" android/app/build/outputs/apk/debug/app-debug.apk --title "Debug build $GITHUB_RUN_NUMBER" --notes "Debug APK, Android 12+" --target "$GITHUB_SHA"
+      - run: |
+          mkdir pack
+          cp android/app/build/outputs/apk/debug/app-debug.apk pack/Zoxy-Assistent-v14-debug.apk
+          cp android/terminal/build/outputs/apk/debug/terminal-debug.apk pack/Terminal-Code-debug.apk
+          (cd pack && zip -9 ../allPACK.zip *.apk)
+          gh release create "v14-$GITHUB_RUN_NUMBER" allPACK.zip --title "V14" --notes "allPACK.zip: Zoxy Assistent and Terminal-Code debug APKs (Android 12+, arm64)" --target "$GITHUB_SHA"
         env:
           GH_TOKEN: ${{ github.token }}

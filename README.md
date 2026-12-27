@@ -49,3 +49,6 @@ Terminal fixes for games (program input, on-screen keys, browser-style JavaScrip
 
 ## v13
 ZoxyAssitent is now Falcon-H1-Tiny-Multilingual-100M-Instruct (Falcon LLM License). ZoxyDex is Qwen2.5-Coder-3B-Instruct (Qwen Research License: not for commercial use). pygame runs full screen, and the Setup tab knows more install commands.
+
+## v14
+The terminal is now its own app, **Terminal-Code** (same code as before). Releases contain only `allPACK.zip` with both debug APKs.

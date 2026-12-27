@@ -67,6 +67,18 @@ public class MainActivity extends Activity {
         super.onDestroy();
     }
 
+    // Sends code to the Terminal-Code app; it is only loaded there, the user presses Run
+    @JavascriptInterface
+    public void terminal(String given, String code, String language) {
+        if (!key.equals(given)) return;
+        Intent open = new Intent().setClassName("com.zoxy.terminalcode", "com.zoxy.terminalcode.MainActivity")
+                .putExtra("code", code).putExtra("language", language);
+        runOnUiThread(() -> {
+            try { startActivity(open); }
+            catch (Exception e) { Toast.makeText(this, "Install the Terminal-Code app first", Toast.LENGTH_LONG).show(); }
+        });
+    }
+
     @JavascriptInterface
     public void orientation(String given, String mode) {
         if (!key.equals(given)) return;

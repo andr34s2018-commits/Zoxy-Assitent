@@ -12,7 +12,7 @@
   <div class="save"><b class="logo">Z</b><h1>Zoxy Assistent</h1><button id="drawer-close" class="ghost" aria-label="Close">×</button></div>
   <input id="search" type="search" placeholder="Search conversations" aria-label="Search conversations">
   <ul id="chats"></ul>
-  <div class="save"><button id="calc" class="ghost">Calculator</button><button id="shell" class="ghost">Terminal</button></div>
+  <div class="save"><button id="calc" class="ghost">Calculator</button></div>
   <div class="save"><button id="export" class="ghost">Export chat</button><button id="wipe" class="ghost">Delete all</button></div>
 </dialog>
 <button type="button" id="picker" aria-haspopup="dialog">Choose a model ▾</button>
@@ -43,34 +43,6 @@
   <input id="sum" aria-label="Calculation" placeholder="2x + 5 = 17">
   <pre id="result" role="status"></pre>
   <div id="keys"></div>
-</dialog>
-<dialog id="game">
-  <div class="save"><button id="game-tall" class="ghost">Vertical</button><button id="game-wide" class="ghost">Horizontal</button><h1 id="wait"></h1><button id="game-exit" aria-label="Close game">×</button></div>
-  <canvas id="screen" tabindex="0"></canvas>
-  <pre id="gamelog"></pre>
-  <div id="pad"></div>
-</dialog>
-<dialog id="preview">
-  <div class="save"><button id="tall" class="ghost">Vertical</button><button id="wide" class="ghost">Horizontal</button><h1></h1><button id="exit" aria-label="Close preview">×</button></div>
-  <iframe id="frame" sandbox="allow-scripts allow-modals" title="Preview"></iframe>
-  <div id="keys-pad" class="pad"></div>
-</dialog>
-<dialog id="terminal">
-  <nav class="tabs"><button type="button" id="tab-run" class="on">Run</button><button type="button" id="tab-setup">Setup</button><button type="button" id="close">Close</button></nav>
-  <div id="run-panel" class="panel">
-  <div class="save"><select id="lang" aria-label="Language"></select><button id="run">Run</button><button id="halt">Stop</button></div>
-  <button id="sample" class="ghost">Load example game / run my code as game</button>
-  <textarea id="code" rows="9" spellcheck="false" aria-label="Code"></textarea>
-  <textarea id="stdin" rows="2" placeholder="Program input (optional)"></textarea>
-  <pre id="output" role="log"></pre>
-  <div class="save" id="answer-row" hidden><input id="answer" placeholder="Type your answer" autocomplete="off" aria-label="Program input"><button id="send-answer">Send</button></div>
-  </div>
-  <div id="setup-panel" class="panel" hidden>
-    <div class="tabs" id="quick"><button type="button">pip install </button><button type="button">npm install </button><button type="button">compilers rust</button><button type="button">flags c++ -std=c++20</button><button type="button">help</button></div>
-    <div class="save"><input id="command" placeholder="pip install numpy" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="Setup command"><button id="enter">Enter</button></div>
-    <pre id="log" role="log">Type help to see the commands.
-</pre>
-  </div>
 </dialog>
 <script type="module" src="app.js"></script>
 </body>

@@ -1,2 +1,3 @@
 *.ckpt.npz
 vendor/
+android/terminal/src/main/assets/

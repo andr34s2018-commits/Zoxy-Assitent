@@ -1,0 +1,13 @@
+plugins { id "com.android.application" }
+android {
+    namespace "com.zoxy.terminalcode"
+    compileSdk 35
+    defaultConfig {
+        applicationId "com.zoxy.terminalcode"
+        minSdk 31
+        targetSdk 34
+        versionCode 1
+        versionName "14.0"
+    }
+}
+dependencies { implementation "androidx.webkit:webkit:1.12.1" }
